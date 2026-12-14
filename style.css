@@ -29,6 +29,9 @@ html.rk {
        --rk-st/--rk-sb 给酒馆原生的元素用；--rk-sti/--rk-sbi 给新界面自己的元素用（它们在整体缩放里，要除回去）。 */
     --rk-st: var(--rk-safe-top, env(safe-area-inset-top, 0px)); --rk-sb: var(--rk-safe-bottom, env(safe-area-inset-bottom, 0px));
     --rk-sti: calc(var(--rk-st) / var(--rk-zoom)); --rk-sbi: calc(var(--rk-sb) / var(--rk-zoom));
+    /* 横屏时刘海和圆角在左右两侧 */
+    --rk-sl: var(--rk-safe-left, env(safe-area-inset-left, 0px)); --rk-sr: var(--rk-safe-right, env(safe-area-inset-right, 0px));
+    --rk-sli: calc(var(--rk-sl) / var(--rk-zoom)); --rk-sri: calc(var(--rk-sr) / var(--rk-zoom));
     --rk-ty: calc((var(--rk-g) + var(--rk-hh)) * var(--rk-zoom) + var(--rk-st)); --rk-by: calc(var(--rk-g) * var(--rk-zoom) + var(--rk-sb));
     --rk-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", system-ui, sans-serif;
     /* 酒馆自己的变量，原生面板和其他扩展都跟着走 */
@@ -1104,7 +1107,7 @@ html.rk .zoomed_avatar .dragClose { display: flex !important; align-items: cente
 }
 
 /* ================= 11. 只看正文 ================= */
-html.rk.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }   /* 两个类：要压过手机那段里对 --rk-hh 的设置 */
+html.rk.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: var(--rk-sli); --rk-right: var(--rk-sri); }   /* 两个类：要压过手机那段里对 --rk-hh 的设置 */
 html.rk-immersive #rk-sheet, html.rk-immersive #sheld { border-radius: 0; box-shadow: none; }
 html.rk-immersive #rk-side, html.rk-immersive #rk-head { display: none; }
 html.rk-immersive:not(.rk-immersive-input) #form_sheld { display: none; }
@@ -1117,10 +1120,13 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
 
 /* ================= 12. 手机和窄屏 ================= */
 @media (max-width: 900px) {
-    html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }
+    html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: var(--rk-sli); --rk-right: var(--rk-sri); }
+    #rk-sheet { left: 0; right: 0; }   /* 底色铺满，内容让开刘海 */
+    /* 酒馆自己的手机样式用 !important 把聊天区钉成整屏宽、贴左边；横屏要让开刘海，只能同样用 !important 压回去 */
+    html.rk #sheld { left: var(--rk-lx) !important; right: var(--rk-rx) !important; width: auto !important; max-width: none !important; }
     #rk-sheet, html.rk #sheld, #rk-home, #rk-work { border-radius: 0; box-shadow: none; }
-    #rk-side { width: min(300px, 84vw); transform: translateX(-100%); background: var(--rk-side); }
-    #rk-char { inset: var(--rk-sti) 0 0 0; border-radius: 0; }
+    #rk-side { width: calc(min(300px, 84vw) + var(--rk-sli)); padding-left: calc(10px + var(--rk-sli)); transform: translateX(-100%); background: var(--rk-side); }
+    #rk-char { inset: var(--rk-sti) 0 0 0; padding-left: var(--rk-sli); padding-right: var(--rk-sri); border-radius: 0; }
     #rk-home h2 { font-size: 19px; }
     #rk-shell .rk-hero { padding: 12px; gap: 12px; }
     #rk-shell .rk-hero .rk-av { width: 46px; height: 46px; }
@@ -1155,3 +1161,19 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
 
 /* 原生面板里绝对定位的帮助链接，放回正常位置 */
 #rk-shell .drawer-content .topRightInset { position: static; float: right; }
+
+/* ---------- 手机横屏：上下只有三四百像素，能省的高度都省掉 ---------- */
+@media (max-width: 900px) and (max-height: 500px) {
+    html.rk { --rk-hh: 40px; }
+    #rk-side { overflow-y: auto; padding-top: calc(8px + var(--rk-sti)); padding-bottom: calc(6px + var(--rk-sbi)); }
+    #rk-side .rk-brand { padding-bottom: 6px; }
+    #rk-side .rk-logo { width: 22px; height: 22px; }
+    #rk-side nav { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; flex: none; }
+    #rk-side .rk-sec { padding-top: 10px; }
+    #rk-side .rk-recent { flex: none; min-height: auto; overflow: visible; }   /* 整个侧栏一起滚，不再只给"继续聊天"留一小条 */
+    #rk-side .rk-me { flex: none; }
+    .rk-wrap { padding: 10px 14px 20px; }
+    #rk-home h2 { font-size: 17px; margin: 0; }
+    #rk-work .rk-subbar { padding: 4px 0; margin-bottom: 8px; }
+    html.rk #select_chat_popup { max-height: calc(100vh - 16px) !important; }
+}
