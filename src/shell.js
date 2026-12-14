@@ -251,10 +251,15 @@ function cleanPreview(raw) {
     const text = String(raw || '').replace(/^[.…\s]+|[.…\s]+$/g, '');
     if (!text) return '';
     const noisy = t => (t.match(/[|{}\[\]"=<>_\\/]/g) || []).length;
-    if (noisy(text) <= 1 && !/[:：]\s*\S+\s*[|｜]/.test(text)) return text;
-    // 按分隔符切开，去掉"[标签](谁):"这种前缀，留最长的一段正常句子
-    const parts = text.split(/[|｜]|\s{2,}|(?<=[。！？!?」”])\s*(?=\[)/).map(t => t.replace(/^[^一-龥A-Za-z「“]*(\[[^\]]*\])?(\([^)]*\))?\s*[:：]?\s*/, '').trim())
-        .filter(t => t.length >= 12 && noisy(t) === 0 && !/^[^，。！？,.!?]{0,8}[:：]/.test(t));
+    if (noisy(text) === 0) return text;
+    // 按状态栏常用的分隔符切开，剥掉"[标签](谁):"这类前缀和没闭合的括号，留最长的一段像话的句子
+    const parts = text.split(/[|｜]|\s{2,}|\]\s*\[|(?<=[。！？!?」”])\s*(?=\[)/).map(t => t
+        .replace(/^.*[\])]\s*[:：]\s*/, '')                          // "状态: xx [标签](某人):" 整段前缀
+        .replace(/^(?:[^\[\]()]*[\])]\s*)+[:：]?\s*/, '')          // 开头残留的 "…密](某人):"
+        .replace(/^\s*(?:\[[^\]]*\]\s*)?(?:\([^)]*\)\s*)?[:：]?\s*/, '')   // 完整的 "[标签](某人):"
+        .replace(/\s*\[[^\]]*\]?\s*$/, '')                          // 结尾的 "[心情: 平静]" 或没闭合的 "[短期"
+        .replace(/[\])\s]+$/, '').trim())
+        .filter(t => (t.match(/[一-龥]/g) || []).length >= 6 && noisy(t) === 0 && !/^[^，。！？,.!?\s]{0,8}[:：]/.test(t));
     return parts.sort((a, b) => b.length - a.length)[0] || '';
 }
 // 打开某一次聊天（不是角色当前的聊天）
@@ -311,7 +316,7 @@ function renderSide() {
         S.sideList ? h('div.rk-sec', '继续聊天') : h('div.rk-grow'),
         S.sideList && h('div.rk-recent', list.length ? list.slice(0, S.sideCount).map(r => h('button.rk-chat', { class: `rk-chat${cur && cur.kind === r.kind && cur.id === r.id && (S.sideDedupe || curChat === r.chat) ? ' on' : ''}`, title: r.chat, onclick: () => openChat(r) },
             avatarEl(r), h('span.rk-grow', h('span.rk-chat-top', h('b', r.name), r.more ? h('i.rk-badge', `${r.more + 1} 段`) : null, h('span.rk-grow'), h('small', ago(r.last))),
-                S.sideText ? h('span.rk-chat-text', cleanPreview(r.text) || chatLabel(r).text) : null))) : h('div.rk-empty', recents ? '还没有聊天记录' : '正在读取…')),
+                S.sideText ? h(cleanPreview(r.text) ? 'span.rk-chat-text' : 'span.rk-chat-text.rk-rowmeta', cleanPreview(r.text) || `${r.count} 条消息`) : null))) : h('div.rk-empty', recents ? '还没有聊天记录' : '正在读取…')),
         h('div.rk-me', h('span.rk-grow', icon('fa-face-smile'), ' ', ctx().name1 || '用户'),
             h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')),
             h('button.rk-ib', { title: '切回原版界面', onclick: () => setEnabled(false) }, icon('fa-right-from-bracket'))),
@@ -429,7 +434,7 @@ function renderRecent() {
     const [first, ...rest] = list;
     // 第一行：名字 + 这段聊天的名字或开始时间；第二行：最后一句话，读不出像话的句子时换成"多少条 · 什么时候开始"
     const tagsOf = l => l.tags.map(t => h('i.rk-badge', t));
-    const metaOf = (r, l) => [`${r.count} 条消息`, l.started && `${l.started} 开始`].filter(Boolean).join(' · ');
+    const metaOf = r => `${r.count} 条消息`;
     const lineTwo = (r, l) => { const t = cleanPreview(r.text); return h(t ? 'span.rk-rowtext' : 'span.rk-rowtext.rk-rowmeta', t || metaOf(r, l)); };
     const rowOf = r => { const l = chatLabel(r); return h('button.rk-rowitem', { title: r.chat, onclick: () => openChat(r) },
         avatarEl(r, 'rk-av'),
