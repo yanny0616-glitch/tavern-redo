@@ -25,7 +25,11 @@ html.rk {
     --rk-left: var(--rk-sw); --rk-right: var(--rk-g);
     /* 酒馆原生的聊天区不在外壳里，不跟着缩放，所以它的位置要乘上缩放比例 */
     --rk-lx: calc(var(--rk-left) * var(--rk-zoom)); --rk-rx: calc(var(--rk-right) * var(--rk-zoom));
-    --rk-ty: calc((var(--rk-g) + var(--rk-hh)) * var(--rk-zoom)); --rk-by: calc(var(--rk-g) * var(--rk-zoom));
+    /* 手机的状态栏、底部横条占掉的地方（刘海屏的"安全区"）。酒馆的页面是铺到屏幕最顶上的，不留出来顶栏就会压在时间和电量上。
+       --rk-st/--rk-sb 给酒馆原生的元素用；--rk-sti/--rk-sbi 给新界面自己的元素用（它们在整体缩放里，要除回去）。 */
+    --rk-st: var(--rk-safe-top, env(safe-area-inset-top, 0px)); --rk-sb: var(--rk-safe-bottom, env(safe-area-inset-bottom, 0px));
+    --rk-sti: calc(var(--rk-st) / var(--rk-zoom)); --rk-sbi: calc(var(--rk-sb) / var(--rk-zoom));
+    --rk-ty: calc((var(--rk-g) + var(--rk-hh)) * var(--rk-zoom) + var(--rk-st)); --rk-by: calc(var(--rk-g) * var(--rk-zoom) + var(--rk-sb));
     --rk-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", system-ui, sans-serif;
     /* 酒馆自己的变量，原生面板和其他扩展都跟着走 */
     --SmartThemeBodyColor: var(--rk-fg) !important; --SmartThemeEmColor: var(--rk-em) !important; --SmartThemeQuoteColor: var(--rk-quote) !important;
@@ -56,11 +60,11 @@ html.rk #bg1, html.rk #bg_custom { display: none; }
 #rk-shell .rk-grow { flex: 1; min-width: 0; }
 #rk-shell svg.rk-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
 #rk-sheet { position: fixed; left: var(--rk-left); right: var(--rk-right); top: var(--rk-g); bottom: var(--rk-g); z-index: 34; background: var(--rk-bg); border-radius: 14px; box-shadow: 0 0 0 1px var(--rk-line), 0 1px 2px rgba(var(--rk-shadow), .04), 0 12px 32px rgba(var(--rk-shadow), .07); }
-#rk-side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rk-sw-on, 272px); z-index: 42; display: flex; flex-direction: column; padding: 14px 10px 10px; transition: transform .2s cubic-bezier(.3, .7, .2, 1); }
-#rk-head { position: fixed; left: var(--rk-left); right: var(--rk-right); top: var(--rk-g); height: var(--rk-hh); z-index: 41; border-bottom: 1px solid var(--rk-line); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; }
-#rk-home, #rk-work { position: fixed; left: var(--rk-left); right: var(--rk-right); top: calc(var(--rk-g) + var(--rk-hh)); bottom: var(--rk-g); z-index: 35; overflow-y: auto; display: none; border-radius: 0 0 14px 14px; }
+#rk-side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rk-sw-on, 272px); z-index: 42; display: flex; flex-direction: column; padding: calc(14px + var(--rk-sti)) 10px calc(10px + var(--rk-sbi)); transition: transform .2s cubic-bezier(.3, .7, .2, 1); }
+#rk-head { position: fixed; left: var(--rk-left); right: var(--rk-right); top: calc(var(--rk-g) + var(--rk-sti)); height: var(--rk-hh); z-index: 41; border-bottom: 1px solid var(--rk-line); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; }
+#rk-home, #rk-work { position: fixed; left: var(--rk-left); right: var(--rk-right); top: calc(var(--rk-g) + var(--rk-hh) + var(--rk-sti)); bottom: var(--rk-g); padding-bottom: var(--rk-sbi); z-index: 35; overflow-y: auto; display: none; border-radius: 0 0 14px 14px; }
 #rk-shell[data-page="home"] #rk-home, #rk-shell[data-page="work"] #rk-work { display: block; }
-#rk-char { position: fixed; right: var(--rk-g); top: var(--rk-g); bottom: var(--rk-g); width: 400px; max-width: 100vw; z-index: 44; background: var(--rk-bg); border-radius: 14px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 1px var(--rk-line), 0 16px 48px rgba(var(--rk-shadow), .18); }
+#rk-char { position: fixed; right: var(--rk-g); top: calc(var(--rk-g) + var(--rk-sti)); bottom: var(--rk-g); padding-bottom: var(--rk-sbi); width: 400px; max-width: 100vw; z-index: 44; background: var(--rk-bg); border-radius: 14px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 1px var(--rk-line), 0 16px 48px rgba(var(--rk-shadow), .18); }
 #rk-shell.rk-char-open #rk-char { display: flex; }
 #rk-scrim, #rk-immersive-bar { display: none; }
 html.rk-side-off { --rk-sw: 0px; --rk-left: var(--rk-g); }
@@ -1100,14 +1104,14 @@ html.rk .zoomed_avatar .dragClose { display: flex !important; align-items: cente
 }
 
 /* ================= 11. 只看正文 ================= */
-html.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }
+html.rk.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }   /* 两个类：要压过手机那段里对 --rk-hh 的设置 */
 html.rk-immersive #rk-sheet, html.rk-immersive #sheld { border-radius: 0; box-shadow: none; }
 html.rk-immersive #rk-side, html.rk-immersive #rk-head { display: none; }
 html.rk-immersive:not(.rk-immersive-input) #form_sheld { display: none; }
 html.rk-immersive #chat .mes .mes_buttons { display: none; }
-html.rk-immersive #rk-immersive-bar { display: flex; position: fixed; right: 14px; bottom: 14px; z-index: 46; gap: 2px; padding: 3px; border-radius: 999px; background: var(--rk-card); border: 1px solid var(--rk-line); box-shadow: 0 4px 16px rgba(var(--rk-shadow), .18); opacity: .55; transition: opacity .15s; }
+html.rk-immersive #rk-immersive-bar { display: flex; position: fixed; right: 14px; bottom: calc(14px + var(--rk-sbi)); z-index: 46; gap: 2px; padding: 3px; border-radius: 999px; background: var(--rk-card); border: 1px solid var(--rk-line); box-shadow: 0 4px 16px rgba(var(--rk-shadow), .18); opacity: .55; transition: opacity .15s; }
 html.rk-immersive #rk-immersive-bar:hover { opacity: 1; }
-html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: 14px; }
+html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc(14px + var(--rk-sti)); }
 #rk-immersive-bar button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--rk-mut); }
 #rk-immersive-bar button:hover { background: var(--rk-hover); color: var(--rk-fg); }
 
@@ -1116,7 +1120,7 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: 14px
     html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }
     #rk-sheet, html.rk #sheld, #rk-home, #rk-work { border-radius: 0; box-shadow: none; }
     #rk-side { width: min(300px, 84vw); transform: translateX(-100%); background: var(--rk-side); }
-    #rk-char { inset: 0; border-radius: 0; }
+    #rk-char { inset: var(--rk-sti) 0 0 0; border-radius: 0; }
     #rk-home h2 { font-size: 19px; }
     #rk-shell .rk-hero { padding: 12px; gap: 12px; }
     #rk-shell .rk-hero .rk-av { width: 46px; height: 46px; }
