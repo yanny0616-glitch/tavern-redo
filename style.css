@@ -113,7 +113,7 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-shell .rk-chat-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 #rk-shell .rk-chat b { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #rk-shell .rk-chat small { flex: none; color: var(--rk-faint); font-size: 11px; white-space: nowrap; }
-#rk-shell .rk-more { flex: none; font-style: normal; font-size: 10.5px; color: var(--rk-mut); background: rgba(var(--rk-shadow), .07); border-radius: 999px; padding: 0 6px; line-height: 16px; }
+#rk-shell .rk-badge { flex: none; font-style: normal; font-size: 10.5px; color: var(--rk-mut); background: rgba(var(--rk-shadow), .07); border-radius: 999px; padding: 0 6px; line-height: 16px; }
 #rk-shell .rk-chat-text { display: block; margin-top: 2px; color: var(--rk-mut); font-size: 12px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #rk-shell .rk-chat:hover { background: rgba(var(--rk-shadow), .05); }
 #rk-shell .rk-chat.on { background: rgba(var(--rk-shadow), .08); }
@@ -156,6 +156,13 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-shell .rk-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--rk-faint); }
 #rk-shell .rk-rowtext { display: block; color: var(--rk-mut); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 #rk-shell .rk-count { flex: none; width: 54px; text-align: right; color: var(--rk-faint); }
+/* 读不出像话的最后一句时，第二行换成"多少条 · 什么时候开始"，颜色更淡，和正文预览区分开 */
+#rk-shell .rk-rowmeta { color: var(--rk-faint); }
+#rk-shell .rk-rowtop .rk-badge { align-self: center; }
+#rk-shell .rk-rowtop b { font-weight: 600; }
+/* 顶栏的"新建"：淡淡的主色底，不再是一整块实心色抢眼睛；手机上只留图标 */
+#rk-shell .rk-btn.rk-new { background: var(--rk-soft); color: var(--rk-acc); box-shadow: none; font-weight: 500; }
+#rk-shell .rk-btn.rk-new:hover { filter: brightness(.97); color: var(--rk-acc); }
 /* 按角色折叠 */
 #rk-home .rk-labelrow { display: flex; align-items: center; gap: 10px; margin: 18px 4px 8px; min-height: 30px; }
 #rk-home .rk-labelrow .rk-label { margin: 0; flex: 1; }
@@ -164,14 +171,15 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-home .rk-grphead { position: relative; min-width: 0; --rk-more-r: 77px; }
 #rk-home .rk-grphead > .rk-rowitem { width: 100%; text-align: left; }
 #rk-home .rk-grphead.rk-hasmore .rk-rowtext { padding-right: 62px; }
-#rk-shell .rk-more { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 6px 0 10px; border-radius: 999px; background: var(--rk-card); color: var(--rk-mut); font-size: 12px; white-space: nowrap; transition: background .12s, color .12s; }
-#rk-shell .rk-more:hover { background: var(--rk-hover); color: var(--rk-fg); }
-#rk-shell .rk-more svg.rk-i { width: 14px; height: 14px; transition: transform .18s; }
-#rk-home .rk-grp.open > .rk-grphead .rk-more { color: var(--rk-fg); }
-#rk-home .rk-grp.open > .rk-grphead .rk-more svg.rk-i { transform: rotate(180deg); }
-#rk-home .rk-grphead > .rk-more { position: absolute; right: var(--rk-more-r); bottom: 7px; height: 22px; padding: 0 4px 0 8px; font-size: 11.5px; }
+#rk-shell .rk-fold { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 6px 0 10px; border-radius: 999px; background: var(--rk-card); color: var(--rk-mut); font-size: 12px; white-space: nowrap; transition: background .12s, color .12s; }
+#rk-shell .rk-fold:hover { background: var(--rk-hover); color: var(--rk-fg); }
+#rk-shell .rk-fold svg.rk-i { width: 14px; height: 14px; transition: transform .18s; }
+#rk-home .rk-grp.open > .rk-grphead .rk-fold { color: var(--rk-fg); }
+#rk-home .rk-grp.open > .rk-grphead .rk-fold svg.rk-i { transform: rotate(180deg); }
+#rk-home .rk-grphead > .rk-fold { position: absolute; right: var(--rk-more-r); bottom: 7px; height: 22px; padding: 0 0 0 6px; font-size: 11.5px; background: transparent; color: var(--rk-faint); }
+#rk-home .rk-grphead > .rk-fold:hover, #rk-home .rk-grp.open > .rk-grphead > .rk-fold { background: transparent; color: var(--rk-acc); }
 #rk-home .rk-grphead-hero { margin-top: 6px; display: flex; justify-content: center; }
-#rk-home .rk-grphead-hero > .rk-more { position: static; height: 28px; padding: 0 6px 0 10px; font-size: 12px; background: transparent; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#rk-home .rk-grphead-hero > .rk-fold { position: static; height: 28px; padding: 0 6px 0 10px; font-size: 12px; background: transparent; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 #rk-home .rk-subrows { display: none; flex-direction: column; gap: 1px; margin: 0 0 6px 29px; padding-left: 18px; border-left: 2px solid var(--rk-line); }
 #rk-home .rk-grp.open > .rk-subrows { display: flex; }
 #rk-home .rk-wrap > .rk-grp > .rk-subrows { margin-left: 18px; }
@@ -1200,6 +1208,8 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
     #rk-shell .rk-count { display: none; }
     #rk-shell .rk-rowitem { padding: 9px 6px; gap: 10px; }
     #rk-home .rk-grphead { --rk-more-r: 6px; }
+    #rk-head .rk-ib, #rk-head .rk-btn.rk-new { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 10px; }   /* 手机上手指点，按钮要够大 */
+    #rk-head .rk-btn.rk-new > span { display: none; }
     #rk-home .rk-view-list .rk-card-body { flex-direction: column; align-items: stretch; gap: 0; }
     #rk-home .rk-view-list .rk-card-body b { width: auto; }
     #rk-home .rk-view-list .rk-card-foot { display: none; }
