@@ -1337,16 +1337,17 @@ html.rk.rk-head-away[data-rk-page="chat"] #rk-head { transform: translateY(calc(
 html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons .mes_button, html.rk:not(.rk-skin-theme) #chat .mes .extraMesButtons > div { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 7px; color: var(--rk-faint); font-size: 12.5px; opacity: 1; filter: none; transition: background .12s, color .12s; }
 html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons .mes_button:hover, html.rk:not(.rk-skin-theme) #chat .mes .extraMesButtons > div:hover { background: var(--rk-hover); color: var(--rk-fg); }
 html.rk:not(.rk-skin-theme) #chat .mes .extraMesButtons { gap: 1px; padding: 2px; border-radius: 10px; background: var(--rk-card); box-shadow: 0 0 0 1px var(--rk-line); }
-html.rk #options, html.rk #extensionsMenu { background: var(--rk-bg) !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 1px var(--rk-line2), 0 14px 36px rgba(var(--rk-shadow), .2) !important; padding: 5px !important; min-width: 190px; max-width: calc(100vw - 16px); backdrop-filter: none !important; -webkit-backdrop-filter: none !important; font-size: 13px; }
-html.rk #options .options-content { padding: 0; border: 0; border-radius: 0; background: none; }
-/* 每一项：只改长相，显示/隐藏仍由酒馆和各扩展自己管 */
-html.rk #options .options-content > a, html.rk #extensionsMenu > .extension_container > div:not(:empty), html.rk #extensionsMenu > div:not(.extension_container):not(:empty), html.rk #extensionsMenu .list-group-item { align-items: center; column-gap: 10px; min-height: 34px; padding: 0 12px 0 10px; margin: 0; border: 0; border-radius: 9px; color: var(--rk-fg); font-size: 13px; line-height: 1.3; opacity: 1; }
-html.rk #extensionsMenu > :is(.extension_container, div):has(> .list-group-item) { min-height: 0; padding: 0; display: block; }
-html.rk #options .options-content > a > i, html.rk #extensionsMenu .list-group-item > :is(i, div[class*="fa-"], span[class*="fa-"]):first-child { flex: none; width: 18px; height: 18px; font-size: 13px; color: var(--rk-mut); margin: 0; }
-html.rk #options .options-content > a:hover, html.rk #extensionsMenu > .extension_container > div:not(:empty):hover, html.rk #extensionsMenu > div:not(.extension_container):not(:empty):hover, html.rk #extensionsMenu .list-group-item:hover { background: var(--rk-hover); color: var(--rk-fg); }
-@media (max-width: 900px) {
-    html.rk #options .options-content > a, html.rk #extensionsMenu > .extension_container > div:not(:empty), html.rk #extensionsMenu > div:not(.extension_container):not(:empty), html.rk #extensionsMenu .list-group-item { min-height: 40px; font-size: 13.5px; }
-}
+/* 两列小格子：同样多的项目只占原生一半的高度。只改长相和排法，显示/隐藏仍由酒馆和各扩展自己管 */
+html.rk #options, html.rk #extensionsMenu { box-sizing: border-box; width: min(320px, calc(100vw - 16px)); background: var(--rk-bg) !important; border: 0 !important; border-radius: 12px !important; box-shadow: 0 0 0 1px var(--rk-line2), 0 12px 30px rgba(var(--rk-shadow), .2) !important; padding: 4px !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; font-size: 12.5px; }
+html.rk #options .options-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
+html.rk #extensionsMenu { flex-flow: row wrap !important; align-content: flex-start; gap: 2px; }
+html.rk #options .options-content > a, html.rk #extensionsMenu > .extension_container > div:not(:empty), html.rk #extensionsMenu > div:not(.extension_container):not(:empty), html.rk #extensionsMenu .list-group-item { box-sizing: border-box; flex-wrap: nowrap; align-items: center; column-gap: 7px; height: 30px; min-width: 0; padding: 0 8px; margin: 0; border: 0; border-radius: 8px; background: var(--rk-card); color: var(--rk-fg); font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; opacity: 1; }
+html.rk #extensionsMenu > .extension_container > div:not(:empty), html.rk #extensionsMenu > div:not(.extension_container):not(:empty), html.rk #extensionsMenu .list-group-item { flex: 0 0 calc(50% - 1px); }
+/* 扩展给自己的菜单项套的外壳：摊平，让里面的项直接进格子 */
+html.rk #extensionsMenu > .extension_container, html.rk #extensionsMenu > div:has(> .list-group-item) { display: contents; }
+html.rk #options .options-content > a > span, html.rk #extensionsMenu .list-group-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.rk #options .options-content > a > i, html.rk #extensionsMenu .list-group-item > :is(i, div[class*="fa-"], span[class*="fa-"]):first-child { flex: none; width: 15px; height: 15px; font-size: 11.5px; color: var(--rk-mut); margin: 0; }
+html.rk #options .options-content > a:hover, html.rk #extensionsMenu > .extension_container > div:not(:empty):hover, html.rk #extensionsMenu > div:not(.extension_container):not(:empty):hover, html.rk #extensionsMenu .list-group-item:hover { background: var(--rk-soft); color: var(--rk-acc); }
 
 /* ================= 12. 手机和窄屏 ================= */
 @media (max-width: 900px) {
