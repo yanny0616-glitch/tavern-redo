@@ -156,6 +156,11 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-head small { display: block; line-height: 1.25; }
 /* 两层标签页要一眼分得出主次：顶栏这层是"在哪一页"，用文字加下划线；页面里那层是"这页的哪一部分"，用分段按钮。
    之前两层都是带底色的圆角块，叠在一起分不清谁管谁。 */
+/* 回到正开着的聊天 */
+#rk-head .rk-back { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 4px; border-radius: 999px; background: var(--rk-soft); color: var(--rk-acc); font-size: 12.5px; font-weight: 500; white-space: nowrap; transition: filter .12s; }
+#rk-head .rk-back:hover { filter: brightness(.97); }
+#rk-head .rk-back .rk-av { width: 24px; height: 24px; flex: none; }
+#rk-head .rk-back svg.rk-i { display: none; width: 14px; height: 14px; }
 #rk-head .rk-tabs { display: flex; gap: 2px; margin-left: 12px; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
 #rk-head .rk-tabs button { position: relative; padding: 0 10px; border-radius: 0; background: none; color: var(--rk-mut); white-space: nowrap; font-weight: 500; transition: color .12s; }
 #rk-head .rk-tabs button:hover { color: var(--rk-fg); }
@@ -1373,6 +1378,10 @@ html.rk #options .options-content > a:hover, html.rk #extensionsMenu > .extensio
     #rk-home .rk-rowwrap { --rk-more-r: 36px; }
     #rk-head .rk-ib, #rk-head .rk-btn.rk-new { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 10px; }   /* 手机上手指点，按钮要够大 */
     #rk-head .rk-btn.rk-new > span { display: none; }
+    #rk-head .rk-back { height: 34px; padding: 0 9px 0 4px; gap: 5px; }
+    #rk-head .rk-back > span { display: none; }
+    #rk-head .rk-back svg.rk-i { display: block; }
+    #rk-head .rk-back .rk-av { width: 26px; height: 26px; }
     #rk-home .rk-view-list .rk-card-body { flex-direction: column; align-items: stretch; gap: 0; }
     #rk-home .rk-view-list .rk-card-body b { width: auto; }
     #rk-home .rk-view-list .rk-card-foot { display: none; }

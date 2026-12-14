@@ -122,7 +122,7 @@ const ICONS = {
     'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
     'fa-book-atlas': 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6', 'fa-sliders': 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
     'fa-gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
-    'fa-chevron-down': 'M6 9l6 6 6-6', 'fa-ellipsis': 'M6 12h.01M12 12h.01M18 12h.01', 'fa-trash': 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5', 'fa-chevron-up': 'M6 15l6-6 6 6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
+    'fa-chevron-down': 'M6 9l6 6 6-6', 'rk-return': 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', 'fa-ellipsis': 'M6 12h.01M12 12h.01M18 12h.01', 'fa-trash': 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5', 'fa-chevron-up': 'M6 15l6-6 6 6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
     'rk-type': 'M5 7V5h14v2M12 5v14M9 19h6', 'rk-palette': 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 2-2 0-1.2-.6-2 1-2h2a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 12h.01M9.5 8h.01M14.5 8h.01', 'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
     'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
     'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
@@ -399,8 +399,12 @@ function renderHead() {
             act('关闭聊天', 'fa-xmark', () => click('#option_close_chat')));
         return;
     }
+    // 有聊天开着时，别的页面右上角都有一个"回到聊天"：头像 + 字（手机上是头像 + 箭头），点一下直接回去，不用再从聊天记录里找
+    const cur = current();
+    const curItem = cur && (characters().find(x => x.kind === cur.kind && x.id === cur.id) || { name: ctx().name2 || '', kind: cur.kind, id: cur.id });
+    const back = curItem ? h('button.rk-back', { type: 'button', title: `回到和「${curItem.name}」的聊天`, onclick: () => go('chat') }, avatarEl(curItem, 'rk-av'), h('span', '回到聊天'), icon('rk-return')) : null;
     if (page === 'home' || page === 'recent') {
-        head.replaceChildren(menu, h('div.rk-grow', h('b', page === 'home' ? '角色' : '最近聊天')),
+        head.replaceChildren(menu, h('div.rk-grow', h('b', page === 'home' ? '角色' : '最近聊天')), back || '',
             h('button.rk-ib', { title: '导入角色', onclick: () => click('#character_import_button') }, icon('fa-file-import')),
             h('button.rk-btn.rk-new', { title: '新建角色', onclick: () => { toggleChar(false); click('#rm_button_create'); } }, icon('fa-plus'), h('span', '新建角色')));
         return;
@@ -408,7 +412,7 @@ function renderHead() {
     const g = GROUPS[page];
     head.replaceChildren(menu, h('div', h('b', g.title)),
         h('div.rk-tabs.rk-grow', g.panes.length > 1 ? g.panes.map(([id, label]) => h('button', { class: tab[page] === id ? 'on' : '', onclick: () => { tab[page] = id; render(); enter(); } }, label)) : null),
-        h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')));
+        back || h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')));
 }
 
 // ---------- 首页：角色 ----------
