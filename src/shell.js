@@ -22,7 +22,7 @@ const DEFAULTS = {
     start: 'recent',      // 进入酒馆时：recent 最近聊天 | last 直接回到上次聊天 | home 角色
     colors: {},           // 自己改过的颜色，键见 COLORS；空表示用所选风格的默认色
     zoom: 100,            // 新界面整体大小 %
-    sideW: 252,           // 侧栏宽度 px
+    sideW: 272,           // 侧栏宽度 px
     sidePos: 'left',      // 侧栏位置 left | right
     headCompact: false,   // 页头用矮一点的
     radius: 12,           // 圆角 px
@@ -36,6 +36,8 @@ const DEFAULTS = {
     fastChat: false,      // 长聊天加速（实验）：屏幕外的消息不参与排版
     sideList: true,       // 侧栏显示"继续聊天"
     sideCount: 30,        // 侧栏最多列几条
+    sideDedupe: true,     // 侧栏里同一个角色只列最近的一次聊天
+    sideText: true,       // 侧栏条目显示最后一句话
     view: 'card',         // 角色页视图：card 卡片 | list 列表
     // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
     pins: {
@@ -217,7 +219,8 @@ function ago(ts) {
     if (d < 60) return `${Math.floor(d)} 分钟前`;
     if (d < 1440) return `${Math.floor(d / 60)} 小时前`;
     if (d < 43200) return `${Math.floor(d / 1440)} 天前`;
-    return new Date(ts).toLocaleDateString();
+    const t = new Date(ts);
+    return t.getFullYear() === new Date().getFullYear() ? `${t.getMonth() + 1}月${t.getDate()}日` : `${t.getFullYear()}/${t.getMonth() + 1}/${t.getDate()}`;
 }
 
 // ---------- 侧栏 ----------
@@ -225,14 +228,21 @@ function renderSide() {
     const side = root.querySelector('#rk-side');
     const cur = current();
     const curChat = ctx().getCurrentChatId?.();
-    const list = recents || [];
+    // 同一个角色聊过很多次时，侧栏只留最近的一次，并标出一共几段；完整列表在"最近聊天"页
+    let list = recents || [];
+    if (S.sideDedupe) {
+        const seen = new Map();
+        for (const r of list) { const k = r.kind + r.id; if (seen.has(k)) seen.get(k).more++; else seen.set(k, { ...r, more: 0 }); }
+        list = [...seen.values()];
+    }
     const nav = (id, label, ic) => h('button.rk-nav', { class: `rk-nav${page === id ? ' on' : ''}`, onclick: () => go(id) }, icon(ic), h('span', label));
     side.replaceChildren(
         h('div.rk-brand', h('div.rk-logo', icon('fa-wine-glass')), h('b', '酒馆'), h('button.rk-ib', { title: '收起侧栏', onclick: () => toggleSide() }, icon('fa-angles-left'))),
         h('nav', nav('recent', '最近聊天', 'fa-clock-rotate-left'), nav('home', '角色', 'fa-address-book'), nav('world', '世界书', 'fa-book-atlas'), nav('model', '预设与接口', 'fa-sliders'), nav('settings', '设置', 'fa-gear')),
         S.sideList ? h('div.rk-sec', '继续聊天') : h('div.rk-grow'),
-        S.sideList && h('div.rk-recent', list.length ? list.slice(0, S.sideCount).map(r => h('button.rk-chat', { class: `rk-chat${cur && cur.kind === r.kind && cur.id === r.id && curChat === r.chat ? ' on' : ''}`, title: r.chat, onclick: () => openChat(r) },
-            avatarEl(r), h('span.rk-grow', h('b', r.name), h('small', ago(r.last))))) : h('div.rk-empty', recents ? '还没有聊天记录' : '正在读取…')),
+        S.sideList && h('div.rk-recent', list.length ? list.slice(0, S.sideCount).map(r => h('button.rk-chat', { class: `rk-chat${cur && cur.kind === r.kind && cur.id === r.id && (S.sideDedupe || curChat === r.chat) ? ' on' : ''}`, title: r.chat, onclick: () => openChat(r) },
+            avatarEl(r), h('span.rk-grow', h('span.rk-chat-top', h('b', r.name), r.more ? h('i.rk-more', `${r.more + 1} 段`) : null, h('span.rk-grow'), h('small', ago(r.last))),
+                S.sideText ? h('span.rk-chat-text', r.text || r.chat) : null))) : h('div.rk-empty', recents ? '还没有聊天记录' : '正在读取…')),
         h('div.rk-me', h('span.rk-grow', icon('fa-face-smile'), ' ', ctx().name1 || '用户'),
             h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')),
             h('button.rk-ib', { title: '切回原版界面', onclick: () => setEnabled(false) }, icon('fa-right-from-bracket'))),
@@ -426,9 +436,11 @@ function lookPane(kind) {
             box('整体', row('界面大小', '侧栏、页头、设置页整体放大或缩小；聊天正文的字号在"聊天显示"里调', range('zoom', 80, 130, 5, '%')),
                 row('页头高度', null, seg('headCompact', [[false, '标准'], [true, '矮']]))),
             box('侧栏', row('位置', '手机上始终从左边滑出', seg('sidePos', [['left', '左边'], ['right', '右边']])),
-                row('宽度', null, range('sideW', 200, 360, 4, 'px')),
+                row('宽度', null, range('sideW', 200, 400, 4, 'px')),
                 row('默认展开', '收起后点页头左边的按钮可以叫出来', sw('side')),
                 row('显示"继续聊天"列表', null, sw('sideList')),
+                row('同一角色只列最近一次', '关掉后每一段聊天都单独列出', sw('sideDedupe')),
+                row('显示最后一句话', '方便分清每段聊天聊到哪了', sw('sideText')),
                 row('最多列几条', null, range('sideCount', 5, 40, 1, ' 条'))),
             box('内容宽度', row('聊天栏宽度', '电脑上消息这一栏最宽多少', range('col', 600, 1600, 20, 'px')),
                 row('设置页宽度', null, range('workW', 640, 1400, 20, 'px'))));
