@@ -201,6 +201,12 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 }
 #rk-shell .drawer-content > .drag-grabber, #rk-shell .drawer-content > [id$="_panel_pin_div"], #rk-shell #rm_button_panel_pin_div, #rk-shell #clickSlidersTips { display: none !important; }
 #rk-shell .drawer-content .scrollableInner { height: auto; overflow: visible; }
+#rk-work .rk-pane[hidden] { display: none !important; }
+html:not(.rk) .rk-pin { display: none !important; }   /* 保险：原版界面里绝不出现图钉 */
+/* 背景面板原本是"固定高度 + 里面自己滚动"，搬进来后改成跟着页面一起滚 */
+#rk-shell #bg-header-fixed { background: transparent; border: 0; padding: 0 0 8px; }
+#rk-shell #bg_tabs { height: auto; overflow: visible; }
+#rk-shell #bg_tabs .bg_tab_panel { height: auto; overflow: visible; padding: 8px 0 0; }
 #rk-char .rk-char-head { display: flex; align-items: center; height: var(--rk-hh); padding: 0 10px 0 16px; border-bottom: 1px solid var(--rk-line); font-size: 14.5px; flex: none; }
 #rk-char .rk-char-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; }
 /* 图钉 */
@@ -231,6 +237,110 @@ html.rk input.rk-switch:checked { background: var(--rk-acc) !important; }
 html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-enable { position: fixed; left: 10px; bottom: 10px; z-index: 30000; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(128,128,128,.4); background: rgba(30,30,34,.85); color: #fff; font-size: 12px; cursor: pointer; }
 
+/* ---------- 搬进来的面板里：输入框一律用新界面的样子 ----------
+   酒馆主题（自定义 CSS）常把输入框整体刷成别的底色，那是给原版深色界面配的；新界面自己的页面里不跟它。 */
+#rk-shell :is(.drawer-content, .rk-char-body) :is(.text_pole, textarea, select, input[type="text"], input[type="search"], input[type="number"]) {
+    background-color: var(--rk-bg) !important; border: 1px solid var(--rk-line2) !important; color: var(--rk-fg) !important; border-radius: 8px; box-shadow: none !important; outline: 0;
+}
+#rk-shell :is(.drawer-content, .rk-char-body) :is(.text_pole, textarea, select, input[type="text"], input[type="search"], input[type="number"]):focus { border-color: var(--rk-acc) !important; }
+#rk-shell :is(.drawer-content, .rk-char-body) .menu_button { background: var(--rk-bg); border: 1px solid var(--rk-line2); color: var(--rk-fg); border-radius: 8px; }
+#rk-shell :is(.drawer-content, .rk-char-body) .standoutHeader { background: none; border: 0; padding: 0; margin: 0 0 8px; font-size: 11.5px; font-weight: 600; color: var(--rk-mut); letter-spacing: .04em; }
+#rk-shell :is(.drawer-content, .rk-char-body) .extension_token_counter { font-size: 11px; color: var(--rk-faint); text-align: right; margin-top: 3px; }
+#rk-shell :is(.drawer-content, .rk-char-body) .editor_maximize { font-size: 11px; color: var(--rk-faint); width: 22px; height: 22px; border-radius: 6px; padding: 0; background: none; border: 0; cursor: pointer; }
+#rk-shell :is(.drawer-content, .rk-char-body) .editor_maximize:hover { background: var(--rk-card); color: var(--rk-fg); }
+/* 不用挑"常用"的面板：直接放在一张卡片里 */
+#rk-work .rk-pane.rk-plain > .drawer-content { padding: 0 !important; }
+
+/* ---------- 角色卡片上的"编辑资料" ---------- */
+#rk-shell .rk-card { position: relative; cursor: pointer; }
+#rk-shell .rk-card-edit { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 8px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2); color: var(--rk-mut); opacity: 0; transition: opacity .12s, color .12s; z-index: 1; }
+#rk-shell .rk-card-edit svg { width: 13px; height: 13px; }
+#rk-shell .rk-card:hover .rk-card-edit, #rk-shell .rk-card-edit:focus-visible { opacity: 1; }
+#rk-shell .rk-card-edit:hover { color: var(--rk-acc); }
+#rk-home .rk-view-list .rk-card-edit { position: static; order: 9; background: transparent; box-shadow: none; flex: none; }
+@media (hover: none) { #rk-shell .rk-card-edit { opacity: 1; background: transparent; box-shadow: none; } }
+
+/* ---------- 角色资料面板（酒馆原生的角色表单，重新排版） ---------- */
+#rk-char .rk-char-head .rk-grow { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#rk-char .rk-char-title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-char .rk-char-sub { font-size: 12px; color: var(--rk-faint); flex: none; }
+#rk-char .rk-char-body { padding: 14px 16px 20px; }
+/* 新界面有自己的角色页，这里不需要原生的"列表 / 收藏快捷栏 / 名字标题" */
+#rk-char #CharListButtonAndHotSwaps, #rk-char #rm_button_selected_ch { display: none !important; }
+#rk-char #rm_PinAndTabs, #rk-char #right-nav-panel-tabs { display: block; margin: 0; padding: 0; border: 0; height: auto; }
+#rk-char #result_info { justify-content: flex-start; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid var(--rk-line); font-size: 12px; color: var(--rk-mut); min-height: 0; }
+#rk-char #result_info_text { display: flex; align-items: baseline; gap: 6px; flex: 1; text-align: left; }
+#rk-char #result_info_text small { font-size: 11.5px; color: var(--rk-faint); }
+#rk-char #result_info .right_menu_button, #rk-char #result_info a { font-size: 12px; color: var(--rk-faint); }
+#rk-char #rm_ch_create_block { padding: 0; margin: 0; gap: 0; }
+#rk-char #form_create { display: flex; flex-direction: column; gap: 16px; }
+#rk-char #avatar-and-name-block { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+#rk-char #name_div { margin: 0; }
+#rk-char #character_name_pole { height: 36px; font-size: 14.5px; font-weight: 600; padding: 0 12px; margin: 0; }
+#rk-char #avatar_div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: start; margin: 0; }
+#rk-char #avatar_div_div { width: 72px; height: 72px; margin: 0; border-radius: 18px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px var(--rk-line2); }
+#rk-char #avatar_load_preview { width: 100%; height: 100%; object-fit: cover; border-radius: 0; border: 0; box-shadow: none; display: block; }
+#rk-char #avatar_controls { height: auto; padding: 0; gap: 8px; justify-content: flex-start; }
+#rk-char .form_create_bottom_buttons_block { display: flex; flex-wrap: wrap; gap: 1px; justify-content: flex-start; margin: 0 0 0 -6px; padding: 0; }
+#rk-char .form_create_bottom_buttons_block .menu_button { width: 30px; height: 30px; min-height: 0; padding: 0; margin: 0; border: 0; background: transparent; color: var(--rk-mut); font-size: 13px; align-items: center; justify-content: center; }
+#rk-char .form_create_bottom_buttons_block .menu_button:hover { background: var(--rk-card); color: var(--rk-fg); }
+#rk-char .form_create_bottom_buttons_block .menu_button.fav_on { color: #e2a400; }
+#rk-char .form_create_bottom_buttons_block :is(#delete_button, .red_button):hover { background: color-mix(in srgb, #d6455d 12%, transparent); color: #d6455d; }
+#rk-char #avatar_controls select { width: 100%; height: 32px; margin: 0; font-size: 12.5px; }
+#rk-char #tags_div { margin: 0; }
+#rk-char #tags_div .tag_controls { display: flex; gap: 6px; align-items: center; }
+#rk-char #tagInput { height: 32px; }
+#rk-char #tags_div .tags_view { width: 32px; height: 32px; min-height: 0; padding: 0; flex: none; }
+#rk-char #tagList { margin-top: 6px; gap: 4px; }
+#rk-char #tagList .tag { border: 0; background: var(--rk-card); color: var(--rk-mut); border-radius: 999px; padding: 2px 10px; font-size: 12px; box-shadow: none; }
+#rk-char #spoiler_free_desc { background: var(--rk-card); border-radius: 12px; padding: 8px 12px; margin: 0; border: 0; }
+#rk-char #spoiler_free_desc > .inline-drawer-header { padding: 0; background: none; border: 0; font-size: 12.5px; font-weight: 600; }
+#rk-char #spoiler_free_desc .menu_button { width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--rk-faint); }
+#rk-char :is(#descriptionWrapper, #firstMessageWrapper) { gap: 0; margin: 0; }
+#rk-char :is(#description_div, #first_message_div) { min-height: 30px; margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--rk-fg); gap: 4px; }
+#rk-char :is(#description_div, #first_message_div) .menu_button { font-weight: 400; font-size: 12px; min-height: 26px; padding: 2px 9px; margin: 0 0 0 auto; }
+#rk-char #form_create textarea { background-color: var(--rk-card) !important; border-color: transparent !important; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.7; margin: 0; }
+#rk-char #form_create textarea:focus { background-color: var(--rk-bg) !important; border-color: var(--rk-acc) !important; }
+#rk-char #description_textarea { min-height: 220px; }
+#rk-char #firstmessage_textarea { min-height: 140px; }
+
+#rk-shell :is(.drawer-content, .rk-char-body) .menu_button.red_button { background: transparent !important; color: var(--rk-mut) !important; }
+#rk-shell :is(.drawer-content, .rk-char-body) .menu_button.red_button:hover { background: color-mix(in srgb, #d6455d 12%, transparent) !important; color: #d6455d !important; }
+/* ---------- 用户身份 ---------- */
+#rk-work #PersonaManagement > .flex-container:first-child { margin: 0 0 14px; }
+#rk-work #PersonaManagement h3 { font-size: 16px; margin: 0; }
+#rk-work #PersonaManagement .menu_button.menu_button_icon { min-height: 30px; padding: 3px 11px; font-size: 12.5px; gap: 6px; margin: 0; }
+#rk-work #persona-management-block { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+#rk-work .persona_management_left_column > .flex-container { gap: 6px; margin-bottom: 10px; }
+#rk-work #persona_search_bar { height: 30px; }
+#rk-work #persona_sort_order { height: 30px; margin: 0; font-size: 12.5px; }
+#rk-work #persona_grid_toggle { width: 30px; height: 30px; min-height: 0; padding: 0; }
+#rk-work #user_avatar_block { display: flex; flex-direction: column; gap: 2px; padding: 0; max-height: none; overflow: visible; }
+#rk-work #user_avatar_block .avatar-container { display: flex; align-items: center; gap: 11px; width: auto; height: auto; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; cursor: pointer; opacity: 1; }
+#rk-work #user_avatar_block .avatar-container:hover { background: var(--rk-hover); }
+#rk-work #user_avatar_block .avatar-container.selected { background: var(--rk-card); box-shadow: inset 0 0 0 1px var(--rk-line2); }
+#rk-work #user_avatar_block .avatar { width: 40px; height: 40px; flex: none; margin: 0; border: 0; box-shadow: none; }
+#rk-work #user_avatar_block .avatar img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 0; box-shadow: none; }
+#rk-work #user_avatar_block .character_select_container { flex: 1; min-width: 0; width: auto; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-items: stretch; }
+#rk-work #user_avatar_block .ch_name { font-size: 13.5px; font-weight: 500; color: var(--rk-fg); }
+#rk-work #user_avatar_block .ch_description { font-size: 12px; color: var(--rk-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-work #user_avatar_block .avatar_container_states .menu_button { border: 0; background: none; padding: 0 2px; min-height: 0; font-size: 10.5px; color: var(--rk-faint); }
+#rk-work :is(.persona_management_current_persona, .persona_management_global_settings) { background: var(--rk-card); border-radius: 14px; padding: 16px; margin: 0 0 12px; }
+#rk-work .persona_management_current_persona h4:not(.standoutHeader) { font-size: 12.5px; font-weight: 600; margin: 14px 0 5px; gap: 4px; }
+#rk-work #persona_controls { align-items: center; gap: 6px; }
+#rk-work #your_name { font-size: 18px; font-weight: 700; margin: 0; flex: 1; min-width: 0; color: var(--rk-fg); }
+#rk-work .persona_controls_buttons_block { display: flex; gap: 2px; margin: 0; }
+#rk-work .persona_controls_buttons_block .menu_button, #rk-work #persona_connections_buttons .menu_button { border: 0; background: transparent; color: var(--rk-mut); }
+#rk-work .persona_controls_buttons_block .menu_button { width: 30px; height: 30px; min-height: 0; padding: 0; margin: 0; font-size: 12.5px; }
+#rk-work .persona_controls_buttons_block .menu_button:hover, #rk-work #persona_connections_buttons .menu_button:hover { background: var(--rk-bg); color: var(--rk-fg); }
+#rk-work .persona_controls_buttons_block .red_button:hover { background: color-mix(in srgb, #d6455d 12%, transparent); color: #d6455d; }
+#rk-work #persona_controls > label { flex: 0 0 100%; }
+#rk-work #persona_controls select { width: 100%; height: 30px; margin: 4px 0 0; font-size: 12.5px; }
+#rk-work #persona_description { min-height: 150px; border-radius: 10px; padding: 9px 11px; line-height: 1.7; }
+#rk-work #persona_connections_buttons { gap: 4px; }
+#rk-work .persona_management_global_settings .range-block { margin: 0; padding: 3px 0; }
+@media (max-width: 900px) { #rk-work #persona-management-block { grid-template-columns: 1fr; } }
+
 /* ================= 7. 原生聊天区 ================= */
 html.rk #sheld { position: fixed; left: var(--rk-lx); right: var(--rk-rx); top: var(--rk-ty); bottom: var(--rk-by); width: auto; height: auto; max-height: none; margin: 0; z-index: 36; border-radius: 0 0 14px 14px; overflow: hidden; }
 html.rk:not([data-rk-page="chat"]) #sheld { visibility: hidden; pointer-events: none; }
@@ -257,11 +367,12 @@ html.rk #chat .mes:hover .mes_buttons, html.rk #chat .mes.last_mes .mes_buttons 
 html.rk #chat .mes .mes_button { color: var(--rk-faint); font-size: 13px; padding: 3px 5px; border-radius: 6px; opacity: 1; filter: none; }
 html.rk #chat .mes .mes_button:hover { background: var(--rk-card); color: var(--rk-acc); }
 html.rk #chat .mes .swipe_left, html.rk #chat .mes .swipe_right, html.rk #chat .mes .swipes-counter { color: var(--rk-faint); opacity: 1; font-size: 12px; }
-html.rk #chat .mes .mes_reasoning_details { margin: 4px 0 6px; border: 1px solid var(--rk-line); border-radius: 9px; background: var(--rk-card); padding: 0; }
-html.rk #chat .mes .mes_reasoning_summary { padding: 4px 8px; }
-html.rk #chat .mes .mes_reasoning_header { background: transparent; border: 0; padding: 0; font-size: 12px; color: var(--rk-mut); gap: 6px; }
-html.rk #chat .mes .mes_reasoning_arrow { position: static; font-size: 10px; }
-html.rk #chat .mes .mes_reasoning { border: 0; border-top: 1px dashed var(--rk-line); margin: 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.7; color: var(--rk-mut); }
+/* 思维链：只有酒馆主题里没写它的样式时才套新界面的（见 shell.js 的 rk-own-reasoning），否则完全不碰 */
+html.rk.rk-own-reasoning #chat .mes .mes_reasoning_details { margin: 4px 0 6px; border: 1px solid var(--rk-line); border-radius: 9px; background: var(--rk-card); padding: 0; }
+html.rk.rk-own-reasoning #chat .mes .mes_reasoning_summary { padding: 4px 8px; }
+html.rk.rk-own-reasoning #chat .mes .mes_reasoning_header { background: transparent; border: 0; padding: 0; font-size: 12px; color: var(--rk-mut); gap: 6px; }
+html.rk.rk-own-reasoning #chat .mes .mes_reasoning_arrow { position: static; font-size: 10px; }
+html.rk.rk-own-reasoning #chat .mes .mes_reasoning { border: 0; border-top: 1px dashed var(--rk-line); margin: 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.7; color: var(--rk-mut); }
 
 /* ================= 8. 原生输入栏 ================= */
 html.rk #form_sheld { width: auto; margin: 0; padding: 4px max(16px, calc((100% - var(--rk-col)) / 2)) 14px; }
@@ -324,8 +435,9 @@ html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] { align-self: flex-end;
 html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] :is(.mes_text, .name_text, .timestamp, .mes_button, .mes_text q, .mes_text em) { color: var(--rk-acc-fg); }
 html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper { display: none; }
 /* 聊天背景图 */
-html.rk.rk-bg #bg1, html.rk.rk-bg #bg_custom { display: block; left: var(--rk-lx); top: var(--rk-ty); right: var(--rk-rx); bottom: var(--rk-by); width: auto; height: auto; border-radius: 0 0 14px 14px; z-index: 35; }
-html.rk.rk-bg #chat .mes { background: color-mix(in srgb, var(--rk-card) 88%, transparent); }
+/* 聊天背景只在聊天页显示 */
+html.rk.rk-bg[data-rk-page="chat"] #bg1, html.rk.rk-bg[data-rk-page="chat"] #bg_custom { display: block; left: var(--rk-lx); top: var(--rk-ty); right: var(--rk-rx); bottom: var(--rk-by); width: auto; height: auto; border-radius: 0 0 14px 14px; z-index: 35; }
+html.rk.rk-bg[data-rk-page="chat"] #chat .mes { background: color-mix(in srgb, var(--rk-card) 88%, transparent); }
 
 /* 布局与显示选项 */
 html.rk.rk-head-compact { --rk-hh: 42px; }
@@ -379,6 +491,25 @@ html.rk #qr--bar .qr--button:active { transform: scale(.95); }
 /* 长聊天加速：屏幕外的消息跳过排版和绘制，尺寸用上次实际量到的 */
 html.rk.rk-fast-chat #chat .mes:not(.last_mes) { content-visibility: auto; contain-intrinsic-size: auto 140px; }
 .rk-sentinel { height: 1px; grid-column: 1 / -1; }
+
+/* 点消息里的头像放大：酒馆原本把大图放在"屏幕左边和聊天之间的空隙"，在新界面里那正好是侧栏。
+   改成盖在聊天区域正中间的一张大图，右上角关闭。 */
+html.rk .zoomed_avatar {
+    position: fixed !important; left: calc(var(--rk-lx) + (100vw - var(--rk-lx) - var(--rk-rx)) / 2) !important; top: 50% !important; right: auto !important; bottom: auto !important;
+    transform: translate(-50%, -50%); width: auto !important; max-width: min(440px, 78vw) !important; height: auto !important; max-height: 82vh !important;
+    z-index: 60; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--rk-card); box-shadow: 0 0 0 1px var(--rk-line2), 0 24px 70px rgba(var(--rk-shadow), .35);
+}
+html.rk .zoomed_avatar .zoomed_avatar_container { width: auto; height: auto; }
+html.rk .zoomed_avatar img { display: block; width: auto; max-width: 100%; height: auto; max-height: 82vh; object-fit: contain; border-radius: 0; }
+html.rk .zoomed_avatar .panelControlBar { position: absolute; right: 8px; top: 8px; left: auto; z-index: 2; display: flex !important; opacity: 1 !important; gap: 0; padding: 0; background: none; }
+html.rk .zoomed_avatar .drag-grabber { display: none !important; }
+html.rk .zoomed_avatar .dragClose { display: flex !important; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, .45); color: #fff; font-size: 13px; cursor: pointer; opacity: 1; }
+
+/* 宽屏上资料页和聊天并排，不盖住聊天 */
+@media (min-width: 1200px) {
+    html.rk.rk-dock:not(.rk-side-right) { --rk-right: calc(var(--rk-g) * 2 + 400px); }
+    html.rk.rk-dock.rk-side-right { --rk-left: calc(var(--rk-g) * 2 + 400px); }
+}
 
 /* ================= 11. 只看正文 ================= */
 html.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }

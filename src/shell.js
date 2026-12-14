@@ -16,7 +16,9 @@ const DEFAULTS = {
     showTime: true,
     showId: false,
     compact: false,
-    background: false,    // 显示酒馆的聊天背景图
+    background: true,     // 显示酒馆的聊天背景图
+    reasoning: 'auto',    // 思维链样式：auto 酒馆主题里写了就用主题的 / new 新界面的 / theme 一律用酒馆的
+    v: 2,                 // 设置的版本，升级时用来迁移旧设置
     side: true,           // 侧栏展开
     sort: 'recent',
     start: 'recent',      // 进入酒馆时：recent 最近聊天 | last 直接回到上次聊天 | home 角色
@@ -38,6 +40,7 @@ const DEFAULTS = {
     sideCount: 30,        // 侧栏最多列几条
     sideDedupe: true,     // 侧栏里同一个角色只列最近的一次聊天
     sideText: true,       // 侧栏条目显示最后一句话
+    cardClick: 'chat',    // 点角色卡片：chat 进这个角色最近的聊天 / profile 进聊天并在旁边打开资料页
     view: 'card',         // 角色页视图：card 卡片 | list 列表
     // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
     pins: {
@@ -54,7 +57,7 @@ const COLORS = [['acc', '主色', '按钮、选中项、链接'], ['bg', '页面
 const GROUPS = {
     world: { title: '世界书', icon: 'fa-book-atlas', panes: [['WorldInfo', '世界书']] },
     model: { title: '预设与接口', icon: 'fa-sliders', panes: [['left-nav-panel', '预设'], ['rm_api_block', '接口连接'], ['AdvancedFormatting', '格式']] },
-    settings: { title: '设置', icon: 'fa-gear', panes: [['look', '外观'], ['layout', '布局'], ['chatlook', '聊天显示'], ['startup', '启动与其他'], ['user-settings-block', '酒馆选项'], ['PersonaManagement', '用户身份'], ['Backgrounds', '背景'], ['rm_extensions_block', '扩展']] },
+    settings: { title: '设置', icon: 'fa-gear', panes: [['look', '外观'], ['layout', '布局'], ['chatlook', '聊天显示'], ['startup', '启动与其他'], ['user-settings-block', '酒馆主题与选项'], ['PersonaManagement', '用户身份'], ['Backgrounds', '背景'], ['rm_extensions_block', '扩展']] },
 };
 
 const ctx = () => globalThis.SillyTavern.getContext();
@@ -65,6 +68,7 @@ let recents = null;          // 最近的聊天记录；null 表示还没读到
 let tab = {};                // 每组当前的分页
 let filter = { q: '', tag: null };
 const OWN = ['look', 'layout', 'chatlook', 'startup'];   // 扩展自己的设置页
+const PINNABLE = ['left-nav-panel', 'user-settings-block', 'AdvancedFormatting'];   // 选项一大堆、值得挑"常用"的面板；其余面板原样显示
 const startPage = () => (S.start === 'home' ? 'home' : 'recent');
 const BATCH = 60;            // 角色列表一次画多少个，滚到底再画下一批
 let autoOpened = false;      // “回到上次聊天”只在启动时做一次
@@ -89,6 +93,7 @@ function h(spec, props, ...kids) {
 }
 // 外壳自己的图标：细线条，和酒馆自带的粗实心图标区分开。没有画的就退回酒馆的图标字体。
 const ICONS = {
+    'fa-pen': 'M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8 18.5zM14.5 6l3.5 3.5',
     'fa-wine-glass': 'M8 3h8l-.5 5a3.5 3.5 0 0 1-7 0zM12 12v7M8.5 20h7', 'fa-angles-left': 'M12 6l-6 6 6 6M18 6l-6 6 6 6',
     'fa-clock-rotate-left': 'M12 7.5V12l3 2M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4 5v3.5h3.5',
     'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
@@ -116,6 +121,32 @@ function icon(name) {
 const click = sel => { const all = document.querySelectorAll(sel); all[all.length - 1]?.click(); };
 const save = () => { ctx().extensionSettings[KEY] = S; ctx().saveSettingsDebounced(); };
 
+// 酒馆把"关着的抽屉"当成可以回收的：TauriTavern 会把关着的面板的内容整块摘掉省内存，
+// 背景缩略图、扩展设置等也只在面板"开着"时才加载。所以面板搬进工作区显示时，要把它标成开着
+// （pinnedOpen 让酒馆"点别处就自动关掉抽屉"的逻辑跳过它），离开时再按原样关上。
+const opened = new Map();    // 面板 → 搬来之前的开合状态
+function setPanelOpen(panel, on) {
+    const c = panel.classList;
+    if (on) {
+        if (!opened.has(panel)) opened.set(panel, { open: c.contains('openDrawer'), pinned: c.contains('pinnedOpen') });
+        c.add('openDrawer', 'pinnedOpen'); c.remove('closedDrawer');
+    } else if (opened.has(panel)) {
+        const was = opened.get(panel);
+        opened.delete(panel);
+        c.toggle('openDrawer', was.open); c.toggle('closedDrawer', !was.open); c.toggle('pinnedOpen', was.pinned);
+    }
+}
+// 现在该开着的：工作区里正在看的那个面板，以及打开着的角色资料面板
+function syncPanels() {
+    const want = new Set();
+    if (root && GROUPS[page] && !OWN.includes(tab[page])) want.add(tab[page]);
+    if (root?.classList.contains('rk-char-open')) want.add('right-nav-panel');
+    for (const panel of [...opened.keys()]) if (!want.has(panel.id)) setPanelOpen(panel, false);
+    for (const id of want) { const panel = document.getElementById(id); if (panel) setPanelOpen(panel, true); }
+    for (const [id, p] of Object.entries(panes)) p.watch?.(want.has(id));
+    document.documentElement.classList.toggle('rk-dock', want.has('right-nav-panel'));   // 宽屏上资料页和聊天并排
+}
+
 function relocate(node, target) {
     if (!moved.some(m => m[0] === node)) {
         const mark = document.createComment('rk');
@@ -142,7 +173,7 @@ function applyLook() {
     el.dataset.rkAvatar = S.avatar;
     el.dataset.rkPage = page;
     const flags = { 'rk-compact': S.compact, 'rk-no-time': !S.showTime, 'rk-show-id': S.showId, 'rk-bg': S.background, 'rk-side-off': !S.side, 'rk-side-right': S.sidePos === 'right',
-        'rk-head-compact': S.headCompact, 'rk-no-qr': !S.qr, 'rk-plain-quote': !S.quoteColor, 'rk-no-anim': !S.anim, 'rk-fast-chat': S.fastChat, 'rk-buttons-always': S.msgButtons === 'always' };
+        'rk-head-compact': S.headCompact, 'rk-no-qr': !S.qr, 'rk-plain-quote': !S.quoteColor, 'rk-own-reasoning': S.reasoning === 'new' || (S.reasoning === 'auto' && !themeStyles('mes_reasoning')), 'rk-no-anim': !S.anim, 'rk-fast-chat': S.fastChat, 'rk-buttons-always': S.msgButtons === 'always' };
     for (const [cls, on] of Object.entries(flags)) el.classList.toggle(cls, !!on);
     const vars = { '--rk-font': S.font + 'px', '--rk-col': S.col + 'px', '--rk-zoom': S.zoom / 100, '--rk-sw-on': S.sideW + 'px', '--rk-r': S.radius + 'px', '--rk-work': S.workW + 'px', '--rk-lh': S.lh, '--rk-avs': S.avatarSize + 'px' };
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
@@ -196,6 +227,7 @@ async function loadRecents() {
 // 打开某一次聊天（不是角色当前的聊天）
 function openChat(r) {
     const c = ctx();
+    if (isCurrent(r) && String(c.getCurrentChatId?.() ?? '') === String(r.chat)) { go('chat'); return; }   // 已经开着的就是这一段
     if (r.kind === 'group') c.openGroupChat(r.id, r.chat); else c.selectCharacterById(r.id, { chatFile: r.chat });
     if (window.matchMedia('(max-width: 900px)').matches) root.classList.remove('rk-side-open');
 }
@@ -206,8 +238,12 @@ function current() {
     if (c.characterId !== undefined && c.characterId !== null && c.characterId !== '') return { kind: 'char', id: Number(c.characterId) };
     return null;
 }
+// 这个角色 / 群聊是不是酒馆当前已经选中的那个
+const isCurrent = item => { const cur = current(); return !!cur && cur.kind === item.kind && String(cur.id) === String(item.id); };
 function open(item) {
     const c = ctx();
+    // 酒馆对"已经选中的角色"不会再切一次（也就不会发出"聊天已切换"），所以这种情况直接回到聊天页
+    if (isCurrent(item)) { go('chat'); return; }
     if (item.kind === 'group') c.openGroupChat(item.id); else c.selectCharacterById(item.id);
     if (window.matchMedia('(max-width: 900px)').matches) root.classList.remove('rk-side-open');
 }
@@ -302,7 +338,10 @@ function renderHome() {
     const search = h('input.rk-input', { type: 'search', placeholder: `搜索 ${all.length} 个角色`, value: filter.q, oninput: e => { filter.q = e.target.value; clearTimeout(timer); timer = setTimeout(renderGrid, 120); } });
     const grid = h('div.rk-grid', { class: `rk-grid rk-view-${S.view}` });
     const viewBtn = (v, ic, title) => h('button', { type: 'button', title, class: S.view === v ? 'on' : '', onclick: () => { S.view = v; save(); renderHome(); } }, icon(ic));
-    const cardOf = c => h('button.rk-card', { onclick: () => open(c) },
+    // 点卡片：默认进聊天并在旁边打开这个角色的资料页（和原版酒馆点角色一样）；设置里可以改成只进聊天，那时卡片上有个铅笔进资料页
+    const pick = c => (S.cardClick === 'chat' ? open(c) : editChar(c));
+    const cardOf = c => h('div.rk-card', { role: 'button', tabIndex: 0, onclick: () => pick(c), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) pick(c); } },
+        S.cardClick === 'chat' ? h('button.rk-ib.rk-card-edit', { type: 'button', title: '查看资料', onclick: e => { e.stopPropagation(); editChar(c); } }, icon('fa-pen')) : null,
         avatarEl(c, 'rk-cover'), h('div.rk-card-body', h('b', c.fav ? h('i.fa-solid.fa-star.rk-star') : null, c.name), h('p', c.desc || '还没有简介'),
             h('div.rk-card-foot', c.tags.slice(0, 3).map(t => h('span.rk-tag', t)), h('span.rk-grow'), h('small', ago(c.last)))));
     // 角色可能有几千个：一次只画一批，滚到底部的"哨兵"进入视野时再画下一批
@@ -369,9 +408,10 @@ function pinTarget(id, ...scopes) {
 
 function buildPane(id) {
     const pane = h('section.rk-pane', { data: { pane: id } });
-    if (OWN.includes(id)) { pane.append(lookPane(id)); return pane; }
+    if (OWN.includes(id)) { pane.classList.add('rk-own'); pane.append(lookPane(id)); return pane; }
     const panel = document.getElementById(id);
     if (!panel) { pane.append(h('div.rk-empty', '这个版本的酒馆里没有找到这个面板')); return pane; }
+    if (!PINNABLE.includes(id)) { pane.classList.add('rk-plain'); relocate(panel, pane); return pane; }
     const fav = h('div.rk-fav');
     const favCard = h('div.rk-favcard', h('div.rk-favhead', h('b', '常用'), h('span.rk-grow'),
         h('button.rk-btn.small', { onclick: e => { const on = pane.classList.toggle('rk-editing'); e.currentTarget.lastChild.textContent = on ? '完成' : '自己选'; if (on) all.open = true; } }, icon('fa-thumbtack'), '自己选')),
@@ -380,6 +420,7 @@ function buildPane(id) {
     relocate(panel, all);
     pane.append(favCard, all);
 
+    const blocks = pane.blocks = new Set();   // 加过图钉的块；切回原版时要逐个清理（它们可能正被酒馆摘在页面外）
     const sync = () => {
         const pins = S.pins[id] || [];
         // 先把不再钉住的放回原位，再把钉住的按顺序放进"常用"
@@ -387,27 +428,38 @@ function buildPane(id) {
         for (const key of pins) {
             const b = pinTarget(key, fav, panel);
             if (!b) continue;
-            b.dataset.rkKey = key; b.classList.add('rk-pinned');
+            b.dataset.rkKey = key; b.classList.add('rk-pinned'); blocks.add(b);
             relocate(b, fav);
         }
         favCard.classList.toggle('rk-none', !fav.children.length);
     };
-    // 给每个可钉的块加图钉
-    for (const b of panel.querySelectorAll('.range-block, label.checkbox_label')) {
-        if (b.closest('.range-block') !== b && b.closest('.range-block')) continue;
-        const key = blockKey(b);
-        if (!key || b.querySelector(':scope > .rk-pin')) continue;
-        b.classList.add('rk-pinnable');
-        b.append(h('button.rk-pin.fa-solid.fa-thumbtack', { type: 'button', title: '放进/移出常用', onclick: e => {
-            e.preventDefault(); e.stopPropagation();
-            const pins = S.pins[id] || (S.pins[id] = []);
-            const k = b.dataset.rkKey || key;
-            const i = pins.indexOf(k);
-            if (i >= 0) pins.splice(i, 1); else pins.push(key);
-            save(); sync();
-        } }));
-    }
-    sync();
+    // 给每个可钉的块加图钉。面板的内容可能晚到（TauriTavern 把关着的面板内容摘走，打开后才放回；
+    // 酒馆也会重画扩展设置之类的列表），所以这一步可以反复执行，面板显示期间内容一变就补一次。
+    const decorate = prune => {
+        // 酒馆重画后丢弃的旧块不用再记着。只在内容确实在页面上时清（刚打开的一瞬间内容可能还没被放回来）
+        if (prune) for (const b of blocks) if (!panel.contains(b) && !fav.contains(b)) blocks.delete(b);
+        for (const b of panel.querySelectorAll('.range-block, label.checkbox_label')) {
+            if (b.closest('.range-block') !== b && b.closest('.range-block')) continue;
+            if (b.querySelector(':scope > .rk-pin')) { blocks.add(b); continue; }
+            const key = blockKey(b);
+            if (!key) continue;
+            blocks.add(b);
+            b.classList.add('rk-pinnable');
+            b.append(h('button.rk-pin.fa-solid.fa-thumbtack', { type: 'button', title: '放进/移出常用', onclick: e => {
+                e.preventDefault(); e.stopPropagation();
+                const pins = S.pins[id] || (S.pins[id] = []);
+                const k = b.dataset.rkKey || key;
+                const i = pins.indexOf(k);
+                if (i >= 0) pins.splice(i, 1); else pins.push(key);
+                save(); sync();
+            } }));
+        }
+        sync();
+    };
+    let timer;
+    const watcher = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => decorate(true), 60); });
+    pane.watch = on => { watcher.disconnect(); clearTimeout(timer); if (on) { decorate(); watcher.observe(panel, { childList: true, subtree: true }); } };
+    decorate();
     all.open = S.allOpen[id] ?? !fav.children.length;
     return pane;
 }
@@ -427,6 +479,7 @@ function lookPane(kind) {
         return h('div.rk-look',
             box('整体风格', h('div.rk-themes', THEMES.map(([id, name]) => h('button', { type: 'button', class: `rk-theme${S.theme === id ? ' on' : ''}`, data: { t: id }, onclick: () => { S.theme = id; S.colors = {}; save(); rerender(); } }, h('span.rk-swatch', h('i'), h('i'), h('i')), name))),
                 h('p.rk-hint', '换风格会把下面自己改过的颜色恢复成这套风格的默认色。')),
+            box('酒馆原来的主题', row('酒馆主题、自定义 CSS', '还在原来的地方，照常生效：消息、思维链这些由主题 CSS 写的样式会保留。主题里的界面配色在新界面下不起作用，配色用上面这几项', h('button.rk-btn.small', { type: 'button', onclick: e => { e.preventDefault(); tab.settings = 'user-settings-block'; render(); enter(); } }, '打开'))),
             h('div.rk-box', h('div.rk-boxhead', h('h4', '自己配色'), h('button.rk-btn.small', { type: 'button', disabled: !Object.keys(S.colors).length, onclick: () => { S.colors = {}; save(); rerender(); } }, '恢复默认颜色')),
                 h('div.rk-colors', COLORS.map(color))),
             box('形状', row('圆角', '卡片、消息、输入框的圆角大小', range('radius', 0, 22, 1, 'px')), row('过渡动画', '关掉更省电，低配设备更流畅', sw('anim'))));
@@ -451,6 +504,7 @@ function lookPane(kind) {
                 row('字号', null, range('font', 12, 22, 0.5, 'px')),
                 row('行距', null, range('lh', 1.4, 2.4, 0.05)),
                 row('紧凑排列', '减小消息之间的间距', sw('compact')),
+                row('思维链样式', themeStyles('mes_reasoning') ? '检测到你的酒馆主题里写了思维链样式，"自动"会用主题的' : '"自动"：酒馆主题里写了思维链样式就用主题的，否则用新界面的', seg('reasoning', [['auto', '自动'], ['new', '新界面'], ['theme', '酒馆主题']])),
                 row('长聊天加速（实验）', '屏幕外的消息不参与排版，几百条的长聊天滚动更顺；如果发现滚动位置乱跳就关掉', sw('fastChat')),
                 row('对话文字用强调色', '引号里的话和旁白用不同颜色', sw('quoteColor'))),
             box('头像', row('形状', null, seg('avatar', [['round', '圆形'], ['square', '方形'], ['none', '不显示']])),
@@ -462,6 +516,7 @@ function lookPane(kind) {
     return h('div.rk-look',
         box('启动', row('进入酒馆时显示', '"上次聊天"会直接打开最近的那一次聊天', seg('start', [['recent', '最近聊天'], ['last', '上次聊天'], ['home', '角色']])),
             row('角色页默认视图', null, seg('view', [['card', '卡片'], ['list', '列表']])),
+            row('点角色时', '"进聊天"：跳到这个角色最近的聊天，资料页从卡片上的铅笔或聊天页头进；"连资料一起"：进聊天的同时在旁边打开资料页', seg('cardClick', [['chat', '进聊天'], ['profile', '连资料一起']])),
             row('角色页默认排序', null, seg('sort', [['recent', '最近聊天'], ['name', '按名称']]))),
         box('其他',
             row('恢复全部默认设置', '外观、布局、聊天显示、启动都恢复；"常用"里自己选的选项不受影响', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); const keep = { pins: S.pins, allOpen: S.allOpen, enabled: true }; S = { ...structuredClone(DEFAULTS), ...keep }; save(); rerender(); } }, '恢复默认')),
@@ -469,27 +524,71 @@ function lookPane(kind) {
 }
 
 const panes = {};
+let shownPane = '';
 function renderWork() {
     const work = root.querySelector('#rk-work');
     const g = GROUPS[page];
     tab[page] ||= g.panes[0][0];
     const id = tab[page];
-    // 自己的设置页每次重画（内容随设置变化）；原生面板只搬一次
+    let wrap = work.querySelector(':scope > .rk-wrap');
+    if (!wrap) work.append(wrap = h('div.rk-wrap.narrow'));
+    // 自己的设置页每次重画（内容随设置变化）。
+    // 原生面板只搬一次，之后一直留在页面上、不看时只是隐藏：酒馆自己的代码随时会按 id 找里面的控件，
+    // 面板要是离开了页面，那些代码就会悄悄失效。
+    wrap.querySelectorAll(':scope > .rk-pane.rk-own').forEach(n => n.remove());
     const pane = OWN.includes(id) ? buildPane(id) : (panes[id] ||= buildPane(id));
-    const keep = work.scrollTop;
-    work.replaceChildren(h('div.rk-wrap.narrow', pane));
-    work.scrollTop = keep;
+    if (pane.parentNode !== wrap) wrap.append(pane);
+    for (const p of wrap.children) p.hidden = p !== pane;
+    if (shownPane !== id) work.scrollTop = 0;
+    shownPane = id;
 }
 
 // ---------- 角色资料面板（酒馆原生的角色管理，停靠在右边） ----------
+// 编辑某个角色的资料：酒馆只能编辑"当前选中"的角色，所以先选中它，等聊天切过去后再打开资料面板
+let wantChar = false;
+function editChar(item) {
+    if (isCurrent(item)) { go('chat'); if (!root.classList.contains('rk-char-open')) toggleChar(true); return; }
+    wantChar = true;
+    setTimeout(() => { wantChar = false; }, 4000);   // 酒馆没切过去（比如正在生成）就作罢
+    open(item);
+}
+
+let charWatch;
 function toggleChar(showSelected) {
     const dock = root.querySelector('#rk-char');
     const panel = document.getElementById('right-nav-panel');
     if (!panel) return;
-    if (!dock.contains(panel)) relocate(panel, dock.querySelector('.rk-char-body'));
+    if (!dock.contains(panel)) {
+        relocate(panel, dock.querySelector('.rk-char-body'));
+        // 酒馆用 data-menu-type 记着这个面板现在是"编辑角色 / 新建角色 / 群聊…"，标题跟着它变
+        charWatch = new MutationObserver(charHead);
+        charWatch.observe(panel, { attributes: true, attributeFilter: ['data-menu-type'] });
+    }
     const willOpen = !(showSelected && root.classList.contains('rk-char-open'));
     root.classList.toggle('rk-char-open', willOpen);
+    syncPanels();
     if (willOpen && showSelected) click('#rm_button_selected_ch');
+    charHead();
+}
+function closeChar() {
+    if (!root?.classList.contains('rk-char-open')) return;
+    root.classList.remove('rk-char-open');
+    syncPanels();
+}
+function charHead() {
+    const panel = document.getElementById('right-nav-panel');
+    if (!root || !panel) return;
+    const mode = panel.dataset.menuType || 'characters';
+    root.dataset.charMode = mode;
+    const [title, sub] = mode === 'character_edit' ? [ctx().name2 || '角色资料', '角色资料'] : mode === 'create' ? ['新建角色', ''] : mode.startsWith('group') ? ['群聊', mode === 'group_create' ? '新建群聊' : '群聊资料'] : ['角色', ''];
+    root.querySelector('.rk-char-title').textContent = title;
+    root.querySelector('.rk-char-sub').textContent = sub;
+}
+
+// 用户在酒馆"自定义 CSS"里有没有写到某个东西（比如思维链）。写了的话那部分就听主题的。
+function themeStyles(word) {
+    const css = ctx().powerUserSettings?.custom_css ?? document.getElementById('custom-style')?.textContent ?? '';
+    return css.includes(word);
 }
 
 // ---------- 进场动画 ----------
@@ -520,6 +619,7 @@ function render() {
     if (page === 'home') renderHome();
     if (page === 'recent') renderRecent();
     if (GROUPS[page]) renderWork();
+    syncPanels();
 }
 function onChatChanged() {
     const cur = current();
@@ -527,6 +627,11 @@ function onChatChanged() {
     if (cur) page = 'chat'; else if (page === 'chat') page = startPage();
     render();
     if (cur || before !== page) enter();
+    // 资料面板：刚才点的是"编辑资料"就打开；聊天关了就收起；其余情况跟着酒馆刷新标题
+    if (cur && wantChar) { if (!root.classList.contains('rk-char-open')) toggleChar(true); }
+    else if (!cur && root.dataset.charMode === 'character_edit') closeChar();
+    wantChar = false;
+    charHead();
     loadRecents();
 }
 
@@ -539,7 +644,7 @@ export function mount() {
         h('header#rk-head'),
         h('section#rk-home'),
         h('section#rk-work'),
-        h('aside#rk-char', h('div.rk-char-head', h('b.rk-grow', '角色资料'), h('button.rk-ib', { title: '关闭', onclick: () => root.classList.remove('rk-char-open') }, icon('fa-xmark'))), h('div.rk-char-body')),
+        h('aside#rk-char', h('div.rk-char-head', h('span.rk-grow', h('b.rk-char-title', '角色资料'), h('small.rk-char-sub')), h('button.rk-ib', { title: '关闭', onclick: closeChar }, icon('fa-xmark'))), h('div.rk-char-body')),
         h('div#rk-immersive-bar',
             h('button', { title: '显示/收起输入栏', onclick: () => document.documentElement.classList.toggle('rk-immersive-input') }, icon('fa-keyboard')),
             h('button', { title: '退出只看正文', onclick: fullscreen }, icon('fa-compress'))),
@@ -562,10 +667,14 @@ export function unmount() {
     if (!root) return;
     const c = ctx();
     for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
+    charWatch?.disconnect(); charWatch = null;
+    for (const p of Object.values(panes)) p.watch?.(false);
+    for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
     while (moved.length) restore(moved[moved.length - 1][0]);
+    for (const p of Object.values(panes)) for (const b of p.blocks || []) { b.querySelector(':scope > .rk-pin')?.remove(); b.classList.remove('rk-pinnable', 'rk-pinned'); delete b.dataset.rkKey; }
     document.querySelectorAll('.rk-pin').forEach(n => n.remove());
-    document.querySelectorAll('.rk-pinnable, .rk-pinned').forEach(n => { n.classList.remove('rk-pinnable', 'rk-pinned'); delete n.dataset.rkKey; });
     for (const k of Object.keys(panes)) delete panes[k];
+    shownPane = '';
     root.remove(); root = null;
     const el = document.documentElement;
     [...el.classList].filter(x => x === 'rk' || x.startsWith('rk-')).forEach(x => el.classList.remove(x));
@@ -590,6 +699,8 @@ export function toggle() { if (S) setEnabled(!root); }
 export function start() {
     const stored = ctx().extensionSettings[KEY] || {};
     S = { ...structuredClone(DEFAULTS), ...stored, colors: { ...(stored.colors || {}) }, pins: { ...DEFAULTS.pins, ...(stored.pins || {}) }, allOpen: { ...(stored.allOpen || {}) } };
+    // 旧版本存下来的设置：聊天背景以前默认不显示，很容易让人以为背景丢了，升级时改成显示一次
+    if ((stored.v || 1) < 2) { S.background = true; S.v = 2; ctx().extensionSettings[KEY] = S; ctx().saveSettingsDebounced(); }
     if (S.enabled) mount(); else showEnableButton();
     globalThis.tavernRedo = { go, setEnabled, get settings() { return S; }, set(k, v) { S[k] = v; save(); applyLook(); if (root) render(); }, tab(group, id) { tab[group] = id; go(group); } };
 }
