@@ -40,6 +40,7 @@ const DEFAULTS = {
     sideCount: 30,        // 侧栏最多列几条
     sideDedupe: true,     // 侧栏里同一个角色只列最近的一次聊天
     sideText: true,       // 侧栏条目显示最后一句话
+    wiMode: 'simple',     // 世界书条目：simple 只显示常用项 / full 全部
     cardClick: 'profile', // 点角色卡片：profile 进这个角色最近的聊天，并在旁边打开资料页 / chat 只进聊天
     view: 'card',         // 角色页视图：card 卡片 | list 列表
     // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
@@ -411,7 +412,19 @@ function buildPane(id) {
     if (OWN.includes(id)) { pane.classList.add('rk-own'); pane.append(lookPane(id)); return pane; }
     const panel = document.getElementById(id);
     if (!panel) { pane.append(h('div.rk-empty', '这个版本的酒馆里没有找到这个面板')); return pane; }
-    if (!PINNABLE.includes(id)) { pane.classList.add('rk-plain'); relocate(panel, pane); return pane; }
+    if (!PINNABLE.includes(id)) {
+        pane.classList.add('rk-plain');
+        if (id === 'WorldInfo') {
+            // 世界书条目的选项很多，大部分平时用不上：默认只留关键字和内容，其余收起，右上角可以切到"全部"
+            const seg = h('div.rk-seg');
+            const set = m => { S.wiMode = m; save(); pane.dataset.wi = m; for (const b of seg.children) b.classList.toggle('on', b.dataset.k === m); };
+            seg.append(...[['simple', '常用'], ['full', '全部']].map(([k, t]) => h('button', { type: 'button', data: { k }, onclick: () => set(k) }, t)));
+            pane.append(h('div.rk-panebar', h('span.rk-grow', h('b', '世界书'), h('small', '"常用"只显示关键字、内容和位置；扫描、分组、递归这些高级项在"全部"里')), seg));
+            set(S.wiMode === 'full' ? 'full' : 'simple');
+        }
+        relocate(panel, pane);
+        return pane;
+    }
     const fav = h('div.rk-fav');
     const favCard = h('div.rk-favcard', h('div.rk-favhead', h('b', '常用'), h('span.rk-grow'),
         h('button.rk-btn.small', { onclick: e => { const on = pane.classList.toggle('rk-editing'); e.currentTarget.lastChild.textContent = on ? '完成' : '自己选'; if (on) all.open = true; } }, icon('fa-thumbtack'), '自己选')),
@@ -563,12 +576,28 @@ function toggleChar(showSelected) {
         // 酒馆用 data-menu-type 记着这个面板现在是"编辑角色 / 新建角色 / 群聊…"，标题跟着它变
         charWatch = new MutationObserver(charHead);
         charWatch.observe(panel, { attributes: true, attributeFilter: ['data-menu-type'] });
+        buildProfile(panel);
     }
     const willOpen = !(showSelected && root.classList.contains('rk-char-open'));
     root.classList.toggle('rk-char-open', willOpen);
     syncPanels();
     if (willOpen && showSelected) click('#rm_button_selected_ch');
     charHead();
+}
+// 角色资料页自己加的两样东西：名片上的名字，和"描述 / 开场白 / 创作者备注"分页。
+// 其余都是酒馆原生的表单控件，只用样式重排，没有搬动，所以保存、词符统计这些逻辑照常。
+const extras = [];
+function buildProfile(panel) {
+    const block = panel.querySelector('#avatar-and-name-block'), form = panel.querySelector('#form_create');
+    if (!block || !form || form.querySelector('.rk-pf-tabs')) return;
+    const name = h('div.rk-pf-name', h('b'), h('small'));
+    block.append(name);
+    const tabs = h('div.rk-seg.rk-pf-tabs');
+    const setTab = k => { form.dataset.rkTab = k; for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === k); };
+    tabs.append(...[['desc', '描述'], ['first', '开场白'], ['notes', '创作者备注']].map(([k, t]) => h('button', { type: 'button', data: { k }, onclick: () => setTab(k) }, t)));
+    (form.querySelector('#spoiler_free_desc') || form.lastChild).before(tabs);
+    extras.push(name, tabs, { remove: () => { delete form.dataset.rkTab; } });
+    setTab('desc');
 }
 function closeChar() {
     if (!root?.classList.contains('rk-char-open')) return;
@@ -580,7 +609,9 @@ function charHead() {
     if (!root || !panel) return;
     const mode = panel.dataset.menuType || 'characters';
     root.dataset.charMode = mode;
-    const [title, sub] = mode === 'character_edit' ? [ctx().name2 || '角色资料', '角色资料'] : mode === 'create' ? ['新建角色', ''] : mode.startsWith('group') ? ['群聊', mode === 'group_create' ? '新建群聊' : '群聊资料'] : ['角色', ''];
+    const [title, sub] = mode === 'character_edit' ? ['角色资料', ''] : mode === 'create' ? ['新建角色', ''] : mode.startsWith('group') ? ['群聊', mode === 'group_create' ? '新建群聊' : '群聊资料'] : ['角色', ''];
+    const pf = root.querySelector('.rk-pf-name');
+    if (pf) { const c = ctx(), last = Number(c.characters?.[c.characterId]?.date_last_chat) || 0; pf.firstChild.textContent = c.name2 || ''; pf.lastChild.textContent = last ? `最近聊天 ${ago(last)}` : ''; }
     root.querySelector('.rk-char-title').textContent = title;
     root.querySelector('.rk-char-sub').textContent = sub;
 }
@@ -668,6 +699,7 @@ export function unmount() {
     const c = ctx();
     for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
     charWatch?.disconnect(); charWatch = null;
+    for (const n of extras.splice(0)) n.remove();
     for (const p of Object.values(panes)) p.watch?.(false);
     for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
     while (moved.length) restore(moved[moved.length - 1][0]);

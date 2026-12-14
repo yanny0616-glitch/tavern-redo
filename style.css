@@ -273,36 +273,69 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-char #result_info_text small { font-size: 11.5px; color: var(--rk-faint); }
 #rk-char #result_info .right_menu_button, #rk-char #result_info a { font-size: 12px; color: var(--rk-faint); }
 #rk-char #rm_ch_create_block { padding: 0; margin: 0; gap: 0; }
-#rk-char #form_create { display: flex; flex-direction: column; gap: 16px; }
-#rk-char #avatar-and-name-block { display: flex; flex-direction: column; gap: 12px; margin: 0; }
-#rk-char #name_div { margin: 0; }
-#rk-char #character_name_pole { height: 36px; font-size: 14.5px; font-weight: 600; padding: 0 12px; margin: 0; }
-#rk-char #avatar_div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: start; margin: 0; }
-#rk-char #avatar_div_div { width: 72px; height: 72px; margin: 0; border-radius: 18px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px var(--rk-line2); }
+#rk-char #form_create { display: flex; flex-direction: column; gap: 14px; }
+/* 顶部名片：头像、名字、标签，下面一排带文字的操作 */
+#rk-char #avatar-and-name-block {
+    display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-areas: "avatar name" "avatar tags" "actions actions" "more more";
+    grid-template-rows: auto 1fr auto auto; gap: 6px 14px; align-items: start; margin: 0; padding: 16px; border-radius: 18px;
+    background: linear-gradient(155deg, color-mix(in srgb, var(--rk-acc) 13%, var(--rk-card)), var(--rk-card) 62%);
+}
+#rk-char #avatar-and-name-block > .flex-container, #rk-char #avatar_div, #rk-char #avatar_controls { display: contents; }
+#rk-char #avatar_div_div { grid-area: avatar; width: 88px; height: 88px; margin: 0; border-radius: 22px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 3px var(--rk-bg), 0 6px 18px rgba(var(--rk-shadow), .16); }
 #rk-char #avatar_load_preview { width: 100%; height: 100%; object-fit: cover; border-radius: 0; border: 0; box-shadow: none; display: block; }
-#rk-char #avatar_controls { height: auto; padding: 0; gap: 8px; justify-content: flex-start; }
-#rk-char .form_create_bottom_buttons_block { display: flex; flex-wrap: wrap; gap: 1px; justify-content: flex-start; margin: 0 0 0 -6px; padding: 0; }
-#rk-char .form_create_bottom_buttons_block .menu_button { width: 30px; height: 30px; min-height: 0; padding: 0; margin: 0; border: 0; background: transparent; color: var(--rk-mut); font-size: 13px; align-items: center; justify-content: center; }
-#rk-char .form_create_bottom_buttons_block .menu_button:hover { background: var(--rk-card); color: var(--rk-fg); }
-#rk-char .form_create_bottom_buttons_block .menu_button.fav_on { color: #e2a400; }
-#rk-char .form_create_bottom_buttons_block :is(#delete_button, .red_button):hover { background: color-mix(in srgb, #d6455d 12%, transparent); color: #d6455d; }
-#rk-char #avatar_controls select { width: 100%; height: 32px; margin: 0; font-size: 12.5px; }
-#rk-char #tags_div { margin: 0; }
-#rk-char #tags_div .tag_controls { display: flex; gap: 6px; align-items: center; }
-#rk-char #tagInput { height: 32px; }
-#rk-char #tags_div .tags_view { width: 32px; height: 32px; min-height: 0; padding: 0; flex: none; }
+#rk-char .rk-pf-name { grid-area: name; align-self: end; min-width: 0; padding-top: 6px; }
+#rk-char .rk-pf-name b { display: block; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: .01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rk-char .rk-pf-name small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--rk-mut); }
+#rk-shell[data-char-mode="create"] #rk-char .rk-pf-name { display: none; }
+#rk-char #name_div { grid-area: name; align-self: end; margin: 0; }
+#rk-char #character_name_pole { height: 36px; font-size: 14.5px; font-weight: 600; padding: 0 12px; margin: 0; }
+#rk-char #tags_div { grid-area: tags; margin: 0; min-width: 0; }
+#rk-char #tags_div .tag_controls { display: flex; gap: 4px; align-items: center; }
+#rk-char #tagInput { height: 28px; font-size: 12px; padding: 0 9px; background-color: color-mix(in srgb, var(--rk-bg) 70%, transparent) !important; border-color: transparent !important; }
+#rk-char #tags_div .tags_view { width: 28px; height: 28px; min-height: 0; padding: 0; flex: none; border: 0; background: transparent; color: var(--rk-mut); font-size: 12px; }
 #rk-char #tagList { margin-top: 6px; gap: 4px; }
-#rk-char #tagList .tag { border: 0; background: var(--rk-card); color: var(--rk-mut); border-radius: 999px; padding: 2px 10px; font-size: 12px; box-shadow: none; }
-#rk-char #spoiler_free_desc { background: var(--rk-card); border-radius: 12px; padding: 8px 12px; margin: 0; border: 0; }
-#rk-char #spoiler_free_desc > .inline-drawer-header { padding: 0; background: none; border: 0; font-size: 12.5px; font-weight: 600; }
-#rk-char #spoiler_free_desc .menu_button { width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--rk-faint); }
+#rk-char #tagList .tag { border: 0; background: var(--rk-bg); color: var(--rk-mut); border-radius: 999px; padding: 2px 10px; font-size: 11.5px; box-shadow: none; }
+/* 操作：图标在上、文字在下的小方块（图标按钮没有文字，这里按 id 补上） */
+#rk-char .form_create_bottom_buttons_block { grid-area: actions; display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; }
+/* 酒馆会用内联样式把其中几个按钮设成 display:flex 或藏起来，所以这里一律按"竖排的 flex"来写，哪种情况都对齐 */
+#rk-char .form_create_bottom_buttons_block .menu_button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; width: auto; height: 56px; min-height: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 12px; background: var(--rk-bg); color: var(--rk-fg); font-size: 14px; line-height: 1; text-align: center; box-shadow: 0 1px 2px rgba(var(--rk-shadow), .05); transition: background .12s, color .12s, transform .1s; cursor: pointer; }
+#rk-char .form_create_bottom_buttons_block .menu_button::before { display: block; line-height: 1; height: 14px; }
+#rk-char .form_create_bottom_buttons_block .menu_button::after { display: block; margin: 0; font: 400 11px/1 var(--rk-ui); color: var(--rk-mut); white-space: nowrap; }
+#rk-char .form_create_bottom_buttons_block .menu_button:hover { background: var(--rk-bg); color: var(--rk-acc); box-shadow: 0 0 0 1px var(--rk-acc); }
+#rk-char .form_create_bottom_buttons_block .menu_button:active { transform: scale(.96); }
+#rk-char #rm_button_back::after { content: '返回'; }
+#rk-char #favorite_button::after { content: '收藏'; }
+#rk-char #favorite_button.fav_on { color: #e2a400; }
+#rk-char #advanced_div::after { content: '高级定义'; }
+#rk-char #world_button::after { content: '角色世界书'; }
+#rk-char .chat_lorebook_button::after { content: '聊天知识书'; }
+#rk-char #char_connections_button::after { content: '绑定身份'; }
+#rk-char #export_button::after { content: '导出'; }
+#rk-char #dupe_button::after { content: '复制一份'; }
+#rk-char #create_button_label::after { content: '保存'; }
+#rk-shell[data-char-mode="create"] #rk-char #create_button_label { background: var(--rk-acc); color: var(--rk-acc-fg, #fff); }
+#rk-shell[data-char-mode="create"] #rk-char #create_button_label::after { content: '创建'; color: inherit; }
+#rk-char #delete_button::after { content: '删除'; }
+#rk-char .form_create_bottom_buttons_block #delete_button { color: #c9566a !important; background: var(--rk-bg) !important; }
+#rk-char .form_create_bottom_buttons_block #delete_button:hover { color: #d6455d !important; background: var(--rk-bg) !important; box-shadow: 0 0 0 1px #d6455d; }
+#rk-char #avatar_controls > label { grid-area: more; margin: 0; height: auto; }
+#rk-char #avatar_controls select { width: 100%; height: 32px; margin: 0; font-size: 12.5px; background-color: color-mix(in srgb, var(--rk-bg) 70%, transparent) !important; border-color: transparent !important; color: var(--rk-mut) !important; }
+/* 正文分成三页：描述 / 开场白 / 创作者备注，一次只看一块，不用在一长条里上下翻 */
+#rk-char .rk-pf-tabs { align-self: flex-start; }
+#rk-char #form_create[data-rk-tab="desc"] :is(#firstMessageWrapper, #spoiler_free_desc),
+#rk-char #form_create[data-rk-tab="first"] :is(#descriptionWrapper, #spoiler_free_desc),
+#rk-char #form_create[data-rk-tab="notes"] :is(#descriptionWrapper, #firstMessageWrapper) { display: none !important; }
 #rk-char :is(#descriptionWrapper, #firstMessageWrapper) { gap: 0; margin: 0; }
-#rk-char :is(#description_div, #first_message_div) { min-height: 30px; margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--rk-fg); gap: 4px; }
+#rk-char :is(#description_div, #first_message_div) { min-height: 28px; margin: 0 0 6px; font-size: 12px; font-weight: 400; color: var(--rk-mut); gap: 4px; }
 #rk-char :is(#description_div, #first_message_div) .menu_button { font-weight: 400; font-size: 12px; min-height: 26px; padding: 2px 9px; margin: 0 0 0 auto; }
-#rk-char #form_create textarea { background-color: var(--rk-card) !important; border-color: transparent !important; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.7; margin: 0; }
+#rk-char #form_create textarea { background-color: var(--rk-card) !important; border-color: transparent !important; border-radius: 14px; padding: 12px 14px; font-size: 13.5px; line-height: 1.75; margin: 0; }
 #rk-char #form_create textarea:focus { background-color: var(--rk-bg) !important; border-color: var(--rk-acc) !important; }
-#rk-char #description_textarea { min-height: 220px; }
-#rk-char #firstmessage_textarea { min-height: 140px; }
+#rk-char :is(#description_textarea, #firstmessage_textarea) { min-height: max(260px, calc(100vh - 560px)); }
+#rk-char #spoiler_free_desc { background: var(--rk-card); border-radius: 14px; padding: 12px 14px; margin: 0; border: 0; }
+#rk-char #spoiler_free_desc > .inline-drawer-header { padding: 0; background: none; border: 0; font-size: 12px; font-weight: 400; color: var(--rk-mut); cursor: default; }
+#rk-char #spoiler_free_desc .inline-drawer-icon { display: none; }
+#rk-char #form_create[data-rk-tab="notes"] #spoiler_free_desc > .inline-drawer-content { display: block !important; margin-top: 8px; font-size: 13.5px; line-height: 1.75; }
+#rk-char #spoiler_free_desc .menu_button { width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--rk-faint); }
 
 #rk-shell :is(.drawer-content, .rk-char-body) .menu_button.red_button { background: transparent !important; color: var(--rk-mut) !important; }
 #rk-shell :is(.drawer-content, .rk-char-body) .menu_button.red_button:hover { background: color-mix(in srgb, #d6455d 12%, transparent) !important; color: #d6455d !important; }
@@ -396,6 +429,118 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work #world_popup_entries_list .world_entry { background: var(--rk-card); border: 0; border-radius: 12px; padding: 8px 12px; margin: 0; }
 #rk-work #world_popup_entries_list .world_entry .inline-drawer-header { background: none; border: 0; padding: 0; }
 
+/* ---------- 世界书条目 ----------
+   标题行：开关、标题、位置/深度/顺序/概率各自带小标签；展开后按"关键字 → 内容 → 匹配设置 → 分组与时效 → 生效范围"排，
+   标签一律在输入框上方靠左，同一组的控件排成整齐的格子。 */
+#rk-work #WIEntryHeaderTitlesPC { display: none !important; }
+#rk-work .world_entry .inline-drawer-header .world_entry_thin_controls { gap: 8px; flex-wrap: nowrap; }
+#rk-work .world_entry .inline-drawer-toggle.inline-drawer-icon { color: var(--rk-faint); font-size: 14px; flex: none; }
+#rk-work .world_entry .killSwitch { font-size: 17px; flex: none; cursor: pointer; }
+#rk-work .world_entry .killSwitch.fa-toggle-on { color: var(--rk-acc); }
+#rk-work .world_entry .killSwitch.fa-toggle-off { color: var(--rk-faint); }
+#rk-work .world_entry .WIEntryTitleAndStatus { gap: 6px; flex-wrap: nowrap; min-width: 0; }
+#rk-work .world_entry textarea[name="comment"] { height: 32px; min-height: 32px; max-height: 32px; resize: none; overflow: hidden; white-space: nowrap; font-size: 13.5px; font-weight: 600; padding: 5px 8px; margin: 0; background-color: transparent !important; border-color: transparent !important; }
+#rk-work .world_entry textarea[name="comment"]:hover { background-color: var(--rk-bg) !important; }
+#rk-work .world_entry textarea[name="comment"]:focus { background-color: var(--rk-bg) !important; border-color: var(--rk-acc) !important; }
+#rk-work .world_entry select[name="entryStateSelector"] { height: 30px; width: 46px; padding: 0 4px; margin: 0; text-align: center; flex: none; }
+#rk-work .WIEnteryHeaderControls { gap: 8px; flex-wrap: nowrap; align-items: center; flex: none; }
+#rk-work .WIEnteryHeaderControls .world_entry_form_control { display: flex; flex-direction: row; align-items: center; gap: 4px; flex-wrap: nowrap; width: auto; margin: 0; }
+#rk-work .WIEnteryHeaderControls .WIEntryHeaderTitleMobile { display: inline !important; font-size: 11px; color: var(--rk-faint); white-space: nowrap; margin: 0; }
+#rk-work .WIEnteryHeaderControls input { width: 52px; max-width: 52px; height: 30px; padding: 0 4px; text-align: center; margin: 0; }
+#rk-work .WIEnteryHeaderControls select { height: 30px; max-width: 132px; margin: 0; font-size: 12.5px; }
+#rk-work .world_entry .inline-drawer-header .menu_button { width: 30px; height: 30px; min-height: 0; padding: 0; margin: 0; border-color: transparent; background: transparent; color: var(--rk-faint); justify-content: center; flex: none; }
+#rk-work .world_entry .inline-drawer-header .menu_button:hover { background: var(--rk-bg); color: var(--rk-fg); }
+#rk-work .world_entry .inline-drawer-header :is(textarea[name="comment"], select, input, .menu_button) { height: 30px !important; min-height: 30px !important; max-height: 30px !important; box-sizing: border-box; margin: 0 !important; }
+#rk-work .world_entry .inline-drawer-header :is(.world_entry_thin_controls, .world_entry_thin_controls > .flex-container, .WIEntryTitleAndStatus, .WIEntryTitleAndStatus > .flex-container) { align-items: center; row-gap: 6px; margin: 0; }
+/* 展开后的编辑区 */
+#rk-work .world_entry_edit { display: flex; flex-direction: column; gap: 16px; width: 100%; margin-top: 10px; padding: 14px 2px 6px; border-top: 1px solid var(--rk-line); }
+#rk-work .world_entry_edit > .flex-container:first-child { display: contents; }
+#rk-work .world_entry_edit small, #rk-work .world_entry_edit .textAlignCenter { text-align: left !important; }
+#rk-work .world_entry_edit .world_entry_form_control { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; min-width: 0; width: auto; }
+#rk-work .world_entry_edit .world_entry_form_control > small, #rk-work .world_entry_edit > .flex-container small { font-size: 11.5px; color: var(--rk-mut); opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-work .world_entry_edit :is(input.text_pole, select.text_pole, select) { height: 32px; width: 100%; margin: 0; font-size: 12.5px; }
+#rk-work .world_entry_edit [name="keywordsAndLogicBlock"] { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr); gap: 10px; align-items: end; width: 100%; }
+#rk-work .world_entry_edit [name="keywordsAndLogicBlock"] textarea { min-height: 34px; height: 34px; padding: 6px 9px; font-size: 12.5px; margin: 0; }
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] { order: 2; width: 100%; flex: none; }
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] textarea[name="content"] { min-height: 200px; padding: 10px 12px; font-size: 13px; line-height: 1.7; border-radius: 10px; margin-top: 4px; }
+#rk-work .world_entry_edit .commentContainer { order: 3; }
+/* 内容标题行：左边"内容 + 词符数"，四个递归相关的勾选项排成一行放在下面 */
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] label > small > span.flex-container { flex-wrap: wrap !important; justify-content: flex-start !important; align-items: center; gap: 6px 12px; }
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] .mdhotkey_location { font-size: 12px; font-weight: 600; color: var(--rk-fg); }
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] label > small > span.flex-container > div.flex-container { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; gap: 4px 18px; margin: 0; }
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] label > small > span.flex-container > div.flex-container > .flex-container { display: contents; }
+#rk-work .world_entry_edit label.checkbox { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--rk-fg); white-space: nowrap; }
+#rk-work .world_entry_edit label.checkbox input { margin: 0; }
+#rk-work .world_entry_edit .world_entry_form_control { position: relative; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 > .flex4 { grid-column: span 2; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 > div > .flex-container { flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; min-height: 18px; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 .checkbox_label { margin: 0; gap: 5px; font-size: 11.5px; white-space: nowrap; }
+#rk-work .world_entry_edit [name="WIEntryBottomControls"] { padding: 0 2px; }
+/* 对齐：每个格子都是"16px 高的标签 + 4px + 34px 高的输入框"，同一行的标签和输入框各自在一条线上 */
+#rk-work .world_entry_edit .world_entry_form_control > small:not(.displayNone), #rk-work .world_entry_edit > .flex-container.flexGap10 > div > .flex-container { display: flex; align-items: center; gap: 4px; height: 16px; min-height: 16px; line-height: 16px; margin: 0; padding: 0; }
+#rk-work .world_entry_edit .world_entry_form_control > small > *, #rk-work .world_entry_edit > .flex-container.flexGap10 small { line-height: 16px; margin: 0; }
+#rk-work .world_entry_edit :is(input.text_pole, select.text_pole, select:not([multiple])), #rk-work .world_entry_edit [name="keywordsAndLogicBlock"] textarea { height: 34px; min-height: 34px; box-sizing: border-box; margin: 0; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 > div { display: flex; flex-direction: column; gap: 4px; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 .range-block-range { margin: 0; padding: 0; width: 100%; }
+#rk-work .world_entry_edit [name="keywordsAndLogicBlock"] { align-items: start; }
+#rk-work .world_entry_edit [name="keywordsAndLogicBlock"] .switch_input_type_icon { top: 20px; margin: 7px 6px 0 0; background: none; border: 0; opacity: .45; font-size: 12px; }
+#rk-work .world_entry_edit [name="perEntryOverridesBlock"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#rk-work .world_entry_edit > .flex-container.flexGap10 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#rk-work .world_entry_edit [name="contentAndCharFilterBlock"] label > small > span.flex-container > span { flex: 0 0 auto; width: auto; }
+#rk-work .world_entry_edit label.checkbox input, #rk-work .world_entry_edit .checkbox_label input { margin: 0 6px 0 0 !important; }
+@media (max-width: 900px) {
+    #rk-work .world_entry_edit [name="perEntryOverridesBlock"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #rk-work .world_entry_edit > .flex-container.flexGap10 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#rk-work .world_entry_edit [name="perEntryOverridesBlock"], #rk-work .world_entry_edit > .flex-container.flexGap10 { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px 12px; align-items: end; width: 100%; padding: 12px 14px 14px; border-radius: 12px; background: color-mix(in srgb, var(--rk-bg) 60%, transparent); }
+#rk-work .world_entry_edit [name="perEntryOverridesBlock"] { order: 4; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 { order: 5; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 ~ .flex-container.flexGap10 { order: 6; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#rk-work .world_entry_edit [name="perEntryOverridesBlock"]::before, #rk-work .world_entry_edit > .flex-container.flexGap10::before { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--rk-fg); }
+#rk-work .world_entry_edit [name="perEntryOverridesBlock"]::before { content: '匹配与扫描'; }
+#rk-work .world_entry_edit > .flex-container.flexGap10::before { content: '分组与时效'; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 ~ .flex-container.flexGap10::before { content: '只在这些情况下生效'; }
+#rk-work .world_entry_edit > .flex-container.flexGap10 > div { min-width: 0; margin: 0; gap: 4px; }
+#rk-work .world_entry_edit [name="WIEntryBottomControls"] { order: 7; }
+#rk-work .world_entry_edit [name="WIEntryBottomControls"] .wi-enter-footer-text { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 20px; font-size: 12.5px; }
+#rk-work .world_entry_edit > .inline-drawer { order: 8; }
+#rk-work .world_entry_edit > .inline-drawer > .inline-drawer-header { height: 32px; padding: 0 10px; border-radius: 9px; background: color-mix(in srgb, var(--rk-bg) 60%, transparent); font-size: 12.5px; }
+@media (max-width: 900px) {
+    #rk-work #world_editor_select, #rk-work #world_popup .select2-container { flex: 1 1 100%; }
+    /* 手机上条目标题排两行：第一行 拖动/展开/开关/标题/状态/操作，第二行 位置、深度、顺序 */
+    #rk-work .world_entry .inline-drawer-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #rk-work .world_entry .inline-drawer-header > .world_entry_thin_controls, #rk-work .world_entry .inline-drawer-header > .world_entry_thin_controls > .flex-container { display: contents; }
+    #rk-work .world_entry .inline-drawer-header > .drag-handle { order: 1; }
+    #rk-work .world_entry .inline-drawer-header .inline-drawer-toggle { order: 2; }
+    #rk-work .world_entry .inline-drawer-header .killSwitch { order: 3; }
+    #rk-work .world_entry .WIEntryTitleAndStatus { order: 4; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+    #rk-work .world_entry .inline-drawer-header > .menu_button { order: 5; }
+    #rk-work .WIEnteryHeaderControls { order: 6; flex: 1 1 100%; flex-wrap: wrap; padding-left: 2px; }
+    /* 收起的条目只占一行：位置、深度、顺序和复制/删除这些，展开（箭头朝上）后才显示 */
+    #rk-work .world_entry:not(:has(.inline-drawer-header > .world_entry_thin_controls > .inline-drawer-icon.up)) :is(.WIEnteryHeaderControls, .inline-drawer-header > .menu_button) { display: none !important; }
+    #rk-work #world_popup_entries_list { gap: 6px; }
+    #rk-work #world_popup_entries_list .world_entry { padding: 6px 10px; }
+    #rk-work .rk-panebar small { display: none !important; }
+    #rk-work .world_entry_edit [name="keywordsAndLogicBlock"] { grid-template-columns: 1fr; }
+}
+/* 页面自己的小标题栏（说明 + 右侧切换） */
+#rk-work .rk-panebar { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+#rk-work .rk-panebar b { display: block; font-size: 16px; }
+#rk-work .rk-panebar small { display: block; margin-top: 2px; font-size: 12px; color: var(--rk-mut); }
+/* 世界书"常用"模式：收起平时用不上的 */
+#rk-work .rk-pane[data-wi="simple"] .world_entry_edit :is([name="perEntryOverridesBlock"], [name="WIEntryBottomControls"]),
+#rk-work .rk-pane[data-wi="simple"] .world_entry_edit > .flex-container.flexGap10,
+#rk-work .rk-pane[data-wi="simple"] .world_entry_edit > .inline-drawer,
+#rk-work .rk-pane[data-wi="simple"] .world_entry_edit [name="contentAndCharFilterBlock"] label > small > span.flex-container > div.flex-container,
+#rk-work .rk-pane[data-wi="simple"] .WIEnteryHeaderControls .probabilityContainer,
+#rk-work .rk-pane[data-wi="simple"] .WIEnteryHeaderControls .world_entry_form_control:has([name="probability"]),
+#rk-work .rk-pane[data-wi="simple"] #world_popup :is(#world_backfill_memos, #world_apply_current_sorting, #OpenAllWIEntries, #CloseAllWIEntries) { display: none !important; }
+
+/* 多选框（select2）在新界面里的样子 */
+#rk-shell .select2-container .select2-selection { background: var(--rk-bg) !important; border: 1px solid var(--rk-line2) !important; border-radius: 8px !important; min-height: 32px; color: var(--rk-fg); box-shadow: none !important; }
+#rk-shell .select2-container .select2-search__field { background: transparent !important; border: 0 !important; color: var(--rk-fg) !important; font-size: 12.5px; margin: 4px 0 0 6px; }
+#rk-shell .select2-container .select2-selection__choice { background: var(--rk-card) !important; border: 0 !important; border-radius: 999px !important; color: var(--rk-fg) !important; font-size: 12px; padding: 1px 8px 1px 18px !important; }
+
 /* ================= 7. 原生聊天区 ================= */
 html.rk #sheld { position: fixed; left: var(--rk-lx); right: var(--rk-rx); top: var(--rk-ty); bottom: var(--rk-by); width: auto; height: auto; max-height: none; margin: 0; z-index: 36; border-radius: 0 0 14px 14px; overflow: hidden; }
 html.rk:not([data-rk-page="chat"]) #sheld { visibility: hidden; pointer-events: none; }
@@ -440,7 +585,9 @@ html.rk #leftSendForm > div, html.rk #rightSendForm > div { font-size: 15px; wid
 html.rk #leftSendForm > div:hover, html.rk #rightSendForm > div:hover { background: var(--rk-hover); color: var(--rk-fg); }
 html.rk #rightSendForm > #send_but { background: var(--rk-acc); color: var(--rk-acc-fg); }
 html.rk #rightSendForm > div[style*="display: none"], html.rk #leftSendForm > div[style*="display: none"], html.rk #rightSendForm > .displayNone { display: none; }
-html.rk #qr--bar { border: 0; padding: 4px 4px 6px; margin: 0; border-bottom: 1px solid var(--rk-line); width: 100%; background: transparent; }
+/* 外层不留内边距也不画线：有的扩展（如快捷回复助手）把这一条收成 0 高度，外层一有内边距就会露出一截 */
+html.rk #qr--bar { border: 0; padding: 0; margin: 0; width: 100%; background: transparent; min-height: 0; }
+html.rk #qr--bar > .qr--buttons { padding: 5px 4px 4px; }
 html.rk #qr--bar .qr--buttons { gap: 6px; justify-content: flex-start; }
 html.rk #qr--bar .qr--button { border: 1px solid var(--rk-line2); border-radius: 999px; background: var(--rk-hover); color: var(--rk-mut); font-size: 12px; padding: 2px 11px; margin: 0; min-height: 0; }
 html.rk #qr--bar .qr--button:hover { border-color: var(--rk-acc); color: var(--rk-acc); }
