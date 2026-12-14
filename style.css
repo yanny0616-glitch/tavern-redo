@@ -341,6 +341,61 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work .persona_management_global_settings .range-block { margin: 0; padding: 3px 0; }
 @media (max-width: 900px) { #rk-work #persona-management-block { grid-template-columns: 1fr; } }
 
+/* ---------- 世界书（酒馆原生面板，重新分区排版） ----------
+   原版把"哪些世界书全局生效 / 扫描设置 / 选哪本来编辑 / 对这本书的操作 / 条目工具"全挤在两行图标里。
+   这里分成三块：全局生效、正在编辑的世界书、条目；只有图标的按钮补上文字。 */
+#rk-work #WorldInfo > .flex-container:first-of-type { margin: 0 0 14px; }
+#rk-work #WorldInfo h3 { font-size: 16px; margin: 0; }
+#rk-work #WI_panel_pin_div { display: none !important; }
+#rk-work #wi-holder { margin: 0; }
+#rk-work #wiTopBlock { display: flex; flex-direction: column; gap: 12px; background: var(--rk-card); border-radius: 14px; padding: 16px; margin: 0 0 12px; }
+#rk-work #wiTopBlock > .range-block { width: 100%; margin: 0; padding: 0; flex: none; display: block; }
+#rk-work #wiTopBlock .range-block-title { margin: 0 0 6px; text-align: left; }
+#rk-work #wiTopBlock .range-block-title small { font-size: 12.5px; font-weight: 600; color: var(--rk-fg); opacity: 1; }
+#rk-work #wiTopBlock .inline-drawer { margin: 0; }
+#rk-work #wiTopBlock .inline-drawer > .inline-drawer-header { display: flex; align-items: center; height: 34px; padding: 0 10px; margin: 0; border-radius: 9px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2); font-size: 12.5px; font-weight: 400; color: var(--rk-mut); letter-spacing: 0; cursor: pointer; }
+#rk-work #wiTopBlock .inline-drawer > .inline-drawer-header b { font-weight: 400; }
+#rk-work #wiActivationSettings { padding: 12px 2px 0; gap: 14px; }
+#rk-work #world_popup > hr { display: none; }
+#rk-work #world_popup > .flex-container { gap: 6px; margin: 0; }
+#rk-work #world_popup .menu_button { margin: 0; min-height: 32px; height: 32px; padding: 0 10px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#rk-work #world_popup .menu_button.fa-solid::after { font-family: var(--rk-ui); font-weight: 400; margin-left: 6px; }
+#rk-work #WorldInfo > .flex-container:has(> #WI_panel_pin_div) { display: none; }   /* 页头已经写了"世界书"，不重复标题 */
+#rk-work #world_popup .menu_button.redWarningBG { background: transparent !important; color: var(--rk-mut) !important; }
+#rk-work #world_popup .menu_button.redWarningBG:hover { background: color-mix(in srgb, #d6455d 12%, transparent) !important; color: #d6455d !important; }
+#rk-work #wiTopBlock .inline-drawer { border: 0; padding: 0; background: none; }
+#rk-work #world_popup_entries_list .world_entry :is(form, .inline-drawer) { border: 0; background: none; box-shadow: none; padding: 0; margin: 0; }
+/* 第一块：正在编辑哪本世界书 + 对这本书的操作 */
+#rk-work #world_popup > .flex-container:nth-of-type(1) { flex-wrap: wrap; background: var(--rk-card); border-radius: 14px 14px 0 0; padding: 16px 16px 12px; }
+#rk-work #world_popup > .flex-container:nth-of-type(1)::before { content: '正在编辑的世界书'; order: 0; flex: 0 0 100%; font-size: 12.5px; font-weight: 600; }
+#rk-work #world_popup > .flex-container:nth-of-type(1)::after { content: ''; order: 4; flex: 0 0 100%; height: 0; }
+#rk-work #world_popup > .flex-container:nth-of-type(1) > small { display: none; }
+#rk-work #world_editor_select { order: 1; flex: 1 1 220px; height: 34px; margin: 0; font-size: 13.5px; }
+#rk-work #world_popup .select2-container { order: 1; flex: 1 1 220px; }
+#rk-work #world_create_button { order: 2; }
+#rk-work #world_import_button { order: 3; }
+#rk-work #world_import_button::after { content: '导入'; }
+#rk-work #world_popup_export { order: 5; } #rk-work #world_popup_export::after { content: '导出'; }
+#rk-work #world_popup_name_button { order: 6; } #rk-work #world_popup_name_button::after { content: '改名'; }
+#rk-work #world_duplicate { order: 7; } #rk-work #world_duplicate::after { content: '复制一份'; }
+#rk-work #world_popup_delete { order: 8; margin-left: auto; } #rk-work #world_popup_delete::after { content: '删除'; }
+#rk-work #world_popup :is(#world_popup_export, #world_popup_name_button, #world_duplicate, #world_popup_delete) { border-color: transparent; background: transparent; color: var(--rk-mut); padding: 0 8px; }
+#rk-work #world_popup :is(#world_popup_export, #world_popup_name_button, #world_duplicate):hover { background: var(--rk-bg); color: var(--rk-fg); }
+#rk-work #world_popup #world_popup_delete:hover { background: color-mix(in srgb, #d6455d 12%, transparent); color: #d6455d; }
+/* 第二块：条目工具条 */
+#rk-work #world_popup > .flex-container:nth-of-type(2) { flex-wrap: wrap; background: var(--rk-card); border-top: 1px solid var(--rk-line); border-radius: 0 0 14px 14px; padding: 12px 16px 14px; margin-bottom: 12px; }
+#rk-work #world_popup_new { order: 1; background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg, #fff); } #rk-work #world_popup_new::after { content: '新条目'; }
+#rk-work #world_info_search { order: 2; flex: 1 1 160px; height: 32px; margin: 0; }
+#rk-work #world_info_sort_order { order: 3; flex: 0 1 150px; height: 32px; margin: 0; font-size: 12.5px; }
+#rk-work #world_popup :is(#OpenAllWIEntries, #CloseAllWIEntries, #world_backfill_memos, #world_apply_current_sorting, #world_refresh) { order: 4; width: 32px; padding: 0; justify-content: center; border-color: transparent; background: transparent; color: var(--rk-mut); }
+#rk-work #world_popup :is(#OpenAllWIEntries, #CloseAllWIEntries, #world_backfill_memos, #world_apply_current_sorting, #world_refresh):hover { background: var(--rk-bg); color: var(--rk-fg); }
+#rk-work #world_info_pagination { order: 9; flex: 0 0 100%; font-size: 12px; color: var(--rk-mut); }
+#rk-work #world_info_pagination:empty { display: none; }
+/* 条目：每条一张卡片 */
+#rk-work #world_popup_entries_list { display: flex; flex-direction: column; gap: 8px; }
+#rk-work #world_popup_entries_list .world_entry { background: var(--rk-card); border: 0; border-radius: 12px; padding: 8px 12px; margin: 0; }
+#rk-work #world_popup_entries_list .world_entry .inline-drawer-header { background: none; border: 0; padding: 0; }
+
 /* ================= 7. 原生聊天区 ================= */
 html.rk #sheld { position: fixed; left: var(--rk-lx); right: var(--rk-rx); top: var(--rk-ty); bottom: var(--rk-by); width: auto; height: auto; max-height: none; margin: 0; z-index: 36; border-radius: 0 0 14px 14px; overflow: hidden; }
 html.rk:not([data-rk-page="chat"]) #sheld { visibility: hidden; pointer-events: none; }

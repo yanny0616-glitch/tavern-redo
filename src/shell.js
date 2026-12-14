@@ -18,7 +18,7 @@ const DEFAULTS = {
     compact: false,
     background: true,     // 显示酒馆的聊天背景图
     reasoning: 'auto',    // 思维链样式：auto 酒馆主题里写了就用主题的 / new 新界面的 / theme 一律用酒馆的
-    v: 2,                 // 设置的版本，升级时用来迁移旧设置
+    v: 3,                 // 设置的版本，升级时用来迁移旧设置
     side: true,           // 侧栏展开
     sort: 'recent',
     start: 'recent',      // 进入酒馆时：recent 最近聊天 | last 直接回到上次聊天 | home 角色
@@ -40,7 +40,7 @@ const DEFAULTS = {
     sideCount: 30,        // 侧栏最多列几条
     sideDedupe: true,     // 侧栏里同一个角色只列最近的一次聊天
     sideText: true,       // 侧栏条目显示最后一句话
-    cardClick: 'chat',    // 点角色卡片：chat 进这个角色最近的聊天 / profile 进聊天并在旁边打开资料页
+    cardClick: 'profile', // 点角色卡片：profile 进这个角色最近的聊天，并在旁边打开资料页 / chat 只进聊天
     view: 'card',         // 角色页视图：card 卡片 | list 列表
     // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
     pins: {
@@ -516,7 +516,7 @@ function lookPane(kind) {
     return h('div.rk-look',
         box('启动', row('进入酒馆时显示', '"上次聊天"会直接打开最近的那一次聊天', seg('start', [['recent', '最近聊天'], ['last', '上次聊天'], ['home', '角色']])),
             row('角色页默认视图', null, seg('view', [['card', '卡片'], ['list', '列表']])),
-            row('点角色时', '"进聊天"：跳到这个角色最近的聊天，资料页从卡片上的铅笔或聊天页头进；"连资料一起"：进聊天的同时在旁边打开资料页', seg('cardClick', [['chat', '进聊天'], ['profile', '连资料一起']])),
+            row('点角色时', '都会进这个角色最近的聊天。"连资料一起"：同时在旁边打开资料页，右上角可以关；"只进聊天"：资料页从卡片上的铅笔或聊天页头进', seg('cardClick', [['profile', '连资料一起'], ['chat', '只进聊天']])),
             row('角色页默认排序', null, seg('sort', [['recent', '最近聊天'], ['name', '按名称']]))),
         box('其他',
             row('恢复全部默认设置', '外观、布局、聊天显示、启动都恢复；"常用"里自己选的选项不受影响', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); const keep = { pins: S.pins, allOpen: S.allOpen, enabled: true }; S = { ...structuredClone(DEFAULTS), ...keep }; save(); rerender(); } }, '恢复默认')),
@@ -700,7 +700,10 @@ export function start() {
     const stored = ctx().extensionSettings[KEY] || {};
     S = { ...structuredClone(DEFAULTS), ...stored, colors: { ...(stored.colors || {}) }, pins: { ...DEFAULTS.pins, ...(stored.pins || {}) }, allOpen: { ...(stored.allOpen || {}) } };
     // 旧版本存下来的设置：聊天背景以前默认不显示，很容易让人以为背景丢了，升级时改成显示一次
-    if ((stored.v || 1) < 2) { S.background = true; S.v = 2; ctx().extensionSettings[KEY] = S; ctx().saveSettingsDebounced(); }
+    const from = stored.v || 1;
+    if (from < 2) S.background = true;
+    if (from < 3) S.cardClick = 'profile';   // 0.2.0 短暂把默认值设成了"只进聊天"
+    if (from < 3) { S.v = 3; ctx().extensionSettings[KEY] = S; ctx().saveSettingsDebounced(); }
     if (S.enabled) mount(); else showEnableButton();
     globalThis.tavernRedo = { go, setEnabled, get settings() { return S; }, set(k, v) { S[k] = v; save(); applyLook(); if (root) render(); }, tab(group, id) { tab[group] = id; go(group); } };
 }
