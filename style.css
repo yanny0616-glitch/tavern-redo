@@ -868,7 +868,7 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work #user-settings-block #tauritavern_settings { grid-area: tt; margin: 0; }
 #rk-work #user-settings-block #tauritavern_settings .menu_button { height: 34px; margin: 0; white-space: nowrap; }
 #rk-work #user-settings-block #version_display { grid-area: ver; margin: 0; font-size: 11px; color: var(--rk-faint); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rk-work .rk-pane[data-pane="user-settings-block"]:not([data-sub="theme"]) :is(#UI-language-block, #tauritavern_settings, #version_display) { display: none !important; }
+#rk-work .rk-pane[data-pane="user-settings-block"]:not([data-sub="theme"]) #user-settings-block :is(#UI-language-block, #tauritavern_settings, #version_display) { display: none !important; }
 /* ---- 主题卡：标题一行右边是 导入/导出/删除，下面一行是选主题 + 保存/另存，再下面是绑定 ---- */
 #rk-work #UI-presets-block > h4 { display: flex !important; align-items: center; justify-content: space-between !important; gap: 10px; margin: 0 0 12px !important; }
 #rk-work #UI-presets-block > h4 > .flex-container { gap: 6px; flex-wrap: nowrap; margin: 0; }
@@ -905,7 +905,30 @@ html.rk #rk-work input.neo-range-slider::-webkit-slider-thumb { -webkit-appearan
 @media (max-width: 900px) {
     #rk-work [name="themeElements"] { grid-template-columns: minmax(0, 1fr); }
     #rk-work [name="themeElements"] > [name="themeToggles"] { grid-column: 1; grid-row: auto; }
-    #rk-work [name="FontBlurChatWidthBlock"] { grid-template-columns: minmax(0, 1fr); }
+    /* 手机上这页要紧凑：一屏尽量多看几样，不是每样东西都占一整行 */
+    #rk-work #user-settings-block > div:has(> [name="userSettingsRowOne"]) { gap: 8px !important; margin-bottom: 10px; }
+    #rk-work #UI-presets-block { padding: 10px 12px; margin-bottom: 8px; }
+    #rk-work #UI-presets-block > h4 { margin-bottom: 8px !important; }
+    #rk-work #UI-presets-block .menu_button { height: 30px; padding: 0 8px; }
+    #rk-work #theme_bindings { margin-top: 8px !important; }
+    #rk-work [name="themeElements"] { gap: 8px !important; }
+    #rk-work [name="themeElements"] > :is([name="AvatarAndChatDisplay"], [name="FontBlurChatWidthBlock"]) { padding: 10px 12px; }
+    /* 四个下拉：两个一行，标签在框的左边 */
+    #rk-work [name="AvatarAndChatDisplay"] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px !important; }
+    #rk-work [name="AvatarAndChatDisplay"] > .flex-container { grid-template-columns: auto minmax(0, 1fr); gap: 6px; margin: 0; }
+    #rk-work [name="AvatarAndChatDisplay"] > .flex-container > span { font-size: 12px; color: var(--rk-mut); white-space: nowrap; }
+    #rk-work [name="AvatarAndChatDisplay"] select { height: 30px; padding-top: 0; padding-bottom: 0; font-size: 12.5px; }
+    /* 四个滑块：一行一个，名称、滑块、数字在同一行 */
+    #rk-work [name="FontBlurChatWidthBlock"] { grid-template-columns: minmax(0, 1fr); gap: 4px !important; }
+    #rk-work [name="FontBlurChatWidthBlock"] > div { grid-template-columns: 88px minmax(0, 1fr) 48px; gap: 0 10px !important; min-height: 32px; }
+    #rk-work [name="FontBlurChatWidthBlock"] > div > small { grid-column: 1; font-size: 12px; color: var(--rk-mut); gap: 4px; white-space: nowrap; overflow: hidden; }
+    html.rk #rk-work [name="FontBlurChatWidthBlock"] input.neo-range-slider { grid-column: 2; }
+    html.rk #rk-work [name="FontBlurChatWidthBlock"] input.neo-range-input { grid-column: 3; height: 26px !important; font-size: 12px; padding: 0 2px !important; }
+    /* 开关：两列 */
+    #rk-work [name="themeElements"] > [name="themeToggles"] { padding: 8px 12px; columns: 2; column-gap: 14px; }
+    #rk-work :is(#power-user-option-checkboxes, [name="CharacterHandlingToggles"], [name="MiscellaneousToggles"]) { padding: 10px 12px; margin-bottom: 8px; }
+    #rk-work #user-settings-block label.checkbox_label { padding: 3px 0; gap: 6px; }
+    #rk-work #user-settings-block label.checkbox_label :is(small, span) { font-size: 12px; line-height: 1.35; }
     #rk-work #user-settings-block #tauritavern_settings .menu_button { padding: 0 10px; }
 }
 
