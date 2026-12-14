@@ -49,6 +49,7 @@ const DEFAULTS = {
     view: 'card',         // 角色页视图：card 卡片 | list 列表
     cols: 0,              // 角色卡片每行几个（电脑）：0 自动
     colsM: 2,             // 角色卡片每行几个（手机）
+    chatPins: [],         // 最近聊天页里置顶的聊天：[{ group?, avatar?, file_name }]，和酒馆自己欢迎页用的格式一样
     recentGroup: true,    // 最近聊天页按角色折叠：每个角色只显示最新的一段，其余收起
     // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
     pins: {
@@ -119,7 +120,7 @@ const ICONS = {
     'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
     'fa-book-atlas': 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6', 'fa-sliders': 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
     'fa-gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
-    'fa-chevron-down': 'M6 9l6 6 6-6', 'fa-chevron-up': 'M6 15l6-6 6 6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
+    'fa-chevron-down': 'M6 9l6 6 6-6', 'fa-ellipsis': 'M6 12h.01M12 12h.01M18 12h.01', 'fa-trash': 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5', 'fa-chevron-up': 'M6 15l6-6 6 6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
     'rk-type': 'M5 7V5h14v2M12 5v14M9 19h6', 'rk-palette': 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 2-2 0-1.2-.6-2 1-2h2a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 12h.01M9.5 8h.01M14.5 8h.01', 'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
     'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
     'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
@@ -224,7 +225,7 @@ const loadRecentsSoon = () => { clearTimeout(recentTimer); recentTimer = setTime
 async function loadRecents() {
     const c = ctx();
     try {
-        const res = await fetch('/api/chats/recent', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ max: 100, pinned: [] }), cache: 'no-cache' });
+        const res = await fetch('/api/chats/recent', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ max: 100, pinned: S.chatPins || [] }), cache: 'no-cache' });
         const data = res.ok ? await res.json() : [];
         const when = ts => { const m = c.timestampToMoment?.(ts); const v = m?.valueOf?.(); return Number.isFinite(v) ? v : (Date.parse(ts) || 0); };
         recents = (Array.isArray(data) ? data : []).map(r => {
@@ -232,7 +233,7 @@ async function loadRecents() {
             const group = r.group ? (c.groups || []).find(g => g.id === r.group) : null;
             if (!group && (id === null || id < 0)) return null;
             return {
-                kind: group ? 'group' : 'char', id: group ? group.id : id, name: group ? group.name : c.characters[id].name,
+                kind: group ? 'group' : 'char', id: group ? group.id : id, name: group ? group.name : c.characters[id].name, raw: { group: r.group, avatar: r.avatar, file_name: r.file_name },
                 avatar: group ? null : c.getThumbnailUrl('avatar', r.avatar), chat: String(r.file_name || '').replace(/\.jsonl$/, ''),
                 text: String(r.mes || '').replace(/<[^>]+>/g, ' ').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(), count: Number(r.chat_items) || 0, last: when(r.last_mes),
             };
@@ -440,29 +441,98 @@ function renderHome() {
     renderGrid();
 }
 
+// 酒馆自己的"改名""删除聊天"函数没有放进扩展接口里，这里按第三方扩展惯用的相对路径把它的模块引进来（和酒馆正在用的是同一份，不会重复加载）。
+let tavernMods;
+function loadTavernMods() {
+    if (globalThis.__tavernRedoTest?.mods) return Promise.resolve(globalThis.__tavernRedoTest.mods);
+    if (!tavernMods) {
+        const base = new URL('../../../../../', import.meta.url);
+        tavernMods = Promise.all([import(new URL('script.js', base).href), import(new URL('scripts/group-chats.js', base).href)]).then(([a, b]) => {
+            if (typeof a.renameGroupOrCharacterChat !== 'function' || typeof a.deleteCharacterChatByName !== 'function') throw new Error('这个版本的酒馆没有提供改名/删除聊天的函数');
+            return { rename: a.renameGroupOrCharacterChat, deleteChar: a.deleteCharacterChatByName, deleteGroup: b.deleteGroupChatByName, setCharChat: a.updateRemoteChatName };
+        });
+        tavernMods.catch(() => { tavernMods = null; });
+    }
+    return tavernMods;
+}
+const toast = (kind, text) => globalThis.toastr?.[kind]?.(text);
+const samePin = (p, r) => p.file_name === r.raw.file_name && (p.group || '') === (r.raw.group || '') && (p.avatar || '') === (r.raw.avatar || '');
+const isPinned = r => (S.chatPins || []).some(p => samePin(p, r));
+const isOpenNow = r => isCurrent(r) && String(ctx().getCurrentChatId?.() ?? '') === String(r.chat);
+function togglePin(r) {
+    S.chatPins = isPinned(r) ? S.chatPins.filter(p => !samePin(p, r)) : [...(S.chatPins || []), { ...r.raw }];
+    save(); renderRecent(); loadRecents();
+}
+async function renameRecent(r) {
+    const c = ctx();
+    try {
+        const name = await c.callGenericPopup('给这段聊天起个名字', c.POPUP_TYPE.INPUT, r.chat);
+        if (!name || typeof name !== 'string' || name.trim() === r.chat) return;
+        const mods = await loadTavernMods();
+        const wasCurrentOfChar = r.kind === 'char' && c.characters[r.id]?.chat === r.chat;
+        const done = await mods.rename(r.kind === 'group' ? { groupId: String(r.id), oldFileName: r.chat, newFileName: name.trim(), loader: false } : { characterId: String(r.id), oldFileName: r.chat, newFileName: name.trim(), loader: false });
+        if (!done) return;
+        // 这个角色"当前聊天"指的就是它、而角色又没开着时，酒馆不会自己把指针改过去
+        if (wasCurrentOfChar && c.characters[r.id]?.chat !== done) await mods.setCharChat?.(r.id, done);
+        if (isPinned(r)) { S.chatPins = S.chatPins.map(p => (samePin(p, r) ? { ...p, file_name: `${done}.jsonl` } : p)); save(); }
+        toast('success', '已改名');
+        await loadRecents();
+    } catch (err) { console.error('[酒馆新界面] 改名失败', err); toast('error', `改名失败：${err.message || err}`); }
+}
+async function deleteRecent(r) {
+    const c = ctx();
+    if (isOpenNow(r)) { toast('warning', '这段聊天正开着。先切到别的聊天，再回来删它。'); return; }
+    try {
+        const l = chatLabel(r);
+        const ok = await c.callGenericPopup(`删除「${r.name}」的这段聊天？\n${l.text} · ${r.count} 条消息\n删掉就找不回来了。`, c.POPUP_TYPE.CONFIRM);
+        if (!ok) return;
+        const mods = await loadTavernMods();
+        if (r.kind === 'group') await mods.deleteGroup(r.id, r.chat); else await mods.deleteChar(String(r.id), r.chat);
+        if (isPinned(r)) { S.chatPins = S.chatPins.filter(p => !samePin(p, r)); save(); }
+        toast('success', '已删除');
+        await loadRecents();
+    } catch (err) { console.error('[酒馆新界面] 删除失败', err); toast('error', `删除失败：${err.message || err}`); }
+}
+// 每行右边"⋯"点出来的小菜单
+let rowPop = null;
+function closeRowPop() { rowPop?.remove(); rowPop = null; document.removeEventListener('pointerdown', onPopAway, true); }
+function onPopAway(e) { if (rowPop && !rowPop.contains(e.target)) closeRowPop(); }
+function openRowMenu(btn, r) {
+    closeRowPop();
+    const item = (ic, text, fn, cls = '') => h(`button${cls}`, { type: 'button', onclick: () => { closeRowPop(); fn(); } }, icon(ic), text);
+    rowPop = h('div.rk-pop', item('fa-thumbtack', isPinned(r) ? '取消置顶' : '置顶', () => togglePin(r)), item('fa-pen', '改名', () => renameRecent(r)), item('fa-trash', '删除', () => deleteRecent(r), '.danger'));
+    root.append(rowPop);
+    // 新界面在整体缩放里，按钮的位置和菜单的位置用的是同一把尺子；只有屏幕的宽高要换算过来
+    const z = parseFloat(getComputedStyle(root).zoom) || 1, b = btn.getBoundingClientRect(), W = window.innerWidth / z, H = window.innerHeight / z;
+    rowPop.style.left = `${Math.max(8, Math.min(b.right - rowPop.offsetWidth, W - rowPop.offsetWidth - 8))}px`;
+    rowPop.style.top = `${b.bottom + rowPop.offsetHeight + 8 > H ? b.top - rowPop.offsetHeight - 4 : b.bottom + 4}px`;
+    setTimeout(() => document.addEventListener('pointerdown', onPopAway, true), 0);
+}
+
 // ---------- 最近聊天页（进入酒馆默认显示） ----------
+let recentQ = '';
 function renderRecent() {
     const home = root.querySelector('#rk-home');
-    const list = recents || [];
+    closeRowPop();
+    const all = recents || [];
     const hour = new Date().getHours();
     const hello = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 13 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
-    const [first, ...rest] = list;
-    // 第一行：名字 + 这段聊天的名字或开始时间；第二行：最后一句话，读不出像话的句子时换成"多少条 · 什么时候开始"
     const tagsOf = l => l.tags.map(t => h('i.rk-badge', t));
     const metaOf = r => `${r.count} 条消息`;
-    const lineTwo = (r, l) => { const t = cleanPreview(r.text); return h(t ? 'span.rk-rowtext' : 'span.rk-rowtext.rk-rowmeta', t || metaOf(r, l)); };
-    const rowOf = r => { const l = chatLabel(r); return h('button.rk-rowitem', { title: r.chat, onclick: () => openChat(r) },
+    const pinMark = r => (isPinned(r) ? h('i.rk-pinmark', { title: '已置顶' }, icon('fa-thumbtack')) : null);
+    const menuBtn = r => h('button.rk-rowmenu', { type: 'button', title: '置顶、改名、删除', onclick: e => { e.stopPropagation(); openRowMenu(e.currentTarget, r); } }, icon('fa-ellipsis'));
+    // 第一行：名字 + 这段聊天的名字或开始时间；第二行：最后一句话，读不出像话的句子时换成"多少条消息"
+    const lineTwo = r => { const t = cleanPreview(r.text); return h(t ? 'span.rk-rowtext' : 'span.rk-rowtext.rk-rowmeta', t || metaOf(r)); };
+    const rowBtn = r => { const l = chatLabel(r); return h('button.rk-rowitem', { title: r.chat, onclick: () => openChat(r) },
         avatarEl(r, 'rk-av'),
-        h('span.rk-grow', h('span.rk-rowtop', h('b', r.name), l.title ? h('small.rk-file', l.title) : null, tagsOf(l), h('span.rk-grow'), h('small', ago(r.last))), lineTwo(r, l)),
+        h('span.rk-grow', h('span.rk-rowtop', h('b', r.name), pinMark(r), l.title ? h('small.rk-file', l.title) : null, tagsOf(l), h('span.rk-grow'), h('small', ago(r.last))), lineTwo(r)),
         h('small.rk-count', `${r.count} 条`)); };
+    const rowOf = (r, extra = null) => h(extra ? 'div.rk-rowwrap.rk-hasmore' : 'div.rk-rowwrap', rowBtn(r), extra, menuBtn(r));
+    const subOf = r => { const l = chatLabel(r); return h('div.rk-rowwrap', h('button.rk-rowitem.rk-subrow', { title: r.chat, onclick: () => openChat(r) },
+        h('span.rk-grow', h('span.rk-rowtop', h('span.rk-subname', l.title || (l.started ? `${l.started} 开始` : '未命名')), pinMark(r), tagsOf(l), h('span.rk-grow'), h('small', ago(r.last))), lineTwo(r)),
+        h('small.rk-count', `${r.count} 条`)), menuBtn(r)); };
     // 按角色折叠：同一个角色（或群聊）的聊天归成一组，只露出最新的一段，其余点一下展开
     const keyOf = r => `${r.kind}:${r.id}`;
-    const groups = new Map();
-    for (const r of list) { if (!groups.has(keyOf(r))) groups.set(keyOf(r), []); groups.get(keyOf(r)).push(r); }
-    const subOf = r => { const l = chatLabel(r); return h('button.rk-rowitem.rk-subrow', { title: r.chat, onclick: () => openChat(r) },
-        h('span.rk-grow', h('span.rk-rowtop', h('span.rk-subname', l.title || (l.started ? `${l.started} 开始` : '未命名')), tagsOf(l), h('span.rk-grow'), h('small', ago(r.last))),
-            h(cleanPreview(r.text) ? 'span.rk-rowtext' : 'span.rk-rowtext.rk-rowmeta', cleanPreview(r.text) || `${r.count} 条消息`)),
-        h('small.rk-count', `${r.count} 条`)); };
     const groupOf = (items, head, label) => {
         const [latest, ...older] = items, k = keyOf(latest);
         const wrap = h('div.rk-grp', { class: `rk-grp${openGroups.has(k) ? ' open' : ''}` });
@@ -471,22 +541,41 @@ function renderRecent() {
         wrap.append(...[head(latest, more), older.length ? h('div.rk-subrows', older.map(subOf)) : null].filter(Boolean));
         return wrap;
     };
-    const grouped = S.recentGroup !== false;
-    const firstLabel = first ? chatLabel(first) : null;
-    const [firstGroup, ...restGroups] = [...groups.values()];
-    const modeBtn = (on, text) => h('button', { type: 'button', class: grouped === on ? 'on' : '', onclick: () => { S.recentGroup = on; save(); renderRecent(); } }, text);
-    const others = grouped ? restGroups.map(g => groupOf(g, (r, more) => h(more ? 'div.rk-grphead.rk-hasmore' : 'div.rk-grphead', rowOf(r), more), n => `另 ${n} 段`)) : rest.map(rowOf);
+    const heroOf = r => { const l = chatLabel(r); return h('div.rk-rowwrap.rk-herowrap', h('button.rk-hero', { onclick: () => openChat(r) }, avatarEl(r, 'rk-av'),
+        h('span.rk-grow', h('span.rk-rowtop', h('b', r.name), l.title ? h('small.rk-file', l.title) : null, tagsOf(l), h('span.rk-grow'), h('small', ago(r.last))), h('p', cleanPreview(r.text) || metaOf(r))),
+        h('span.rk-go', '继续', icon('fa-arrow-right'))), menuBtn(r)); };
+    const body = h('div.rk-recent-body');
+    const renderBody = () => {
+        const q = recentQ.trim().toLowerCase();
+        if (q) {   // 搜索：不分组、不分置顶，直接列出对得上的
+            const hit = all.filter(r => `${r.name}\n${r.chat}\n${r.text}`.toLowerCase().includes(q));
+            body.replaceChildren(h('div.rk-labelrow', h('span.rk-label', hit.length ? `找到 ${hit.length} 段` : '没有对得上的聊天')), hit.length ? h('div.rk-rows', hit.map(r => rowOf(r))) : '');
+            return;
+        }
+        const pinned = all.filter(isPinned), list = all.filter(r => !isPinned(r));
+        const [first, ...rest] = list;
+        const groups = new Map();
+        for (const r of list) { if (!groups.has(keyOf(r))) groups.set(keyOf(r), []); groups.get(keyOf(r)).push(r); }
+        const grouped = S.recentGroup !== false;
+        const [firstGroup, ...restGroups] = [...groups.values()];
+        const modeBtn = (on, text) => h('button', { type: 'button', class: grouped === on ? 'on' : '', onclick: () => { S.recentGroup = on; save(); renderRecent(); } }, text);
+        const others = grouped ? restGroups.map(g => groupOf(g, (r, more) => rowOf(r, more), n => `另 ${n} 段`)) : rest.map(r => rowOf(r));
+        body.replaceChildren(...[
+            pinned.length ? h('div.rk-labelrow', h('span.rk-label', '置顶')) : null,
+            pinned.length ? h('div.rk-rows.rk-pinned', pinned.map(r => rowOf(r))) : null,
+            first && heroOf(first),
+            grouped && firstGroup?.length > 1 ? groupOf(firstGroup, (r, more) => h('div.rk-grphead-hero', more), n => `${first.name} 还有 ${n} 段更早的聊天`) : null,
+            list.length > 1 ? h('div.rk-labelrow', h('span.rk-label', others.length ? (grouped ? '其他角色' : '更早') : ''), h('div.rk-seg', modeBtn(true, '按角色'), modeBtn(false, '按时间'))) : null,
+            others.length ? h('div.rk-rows', others) : null,
+            !all.length && recents ? h('div.rk-empty', h('button.rk-btn.primary', { onclick: () => go('home') }, '去选一个角色')) : null].filter(Boolean));
+    };
+    let timer;
     home.replaceChildren(h('div.rk-wrap.narrow',
         h('h2', `${hello}，${ctx().name1 || '你好'}`),
-        h('p.rk-sub', first ? '接着上次的聊，或者从下面挑一段。' : recents ? '还没有聊天记录。' : '正在读取最近聊天…'),
-        first && h('button.rk-hero', { onclick: () => openChat(first) }, avatarEl(first, 'rk-av'),
-            h('span.rk-grow', h('span.rk-rowtop', h('b', first.name), firstLabel.title ? h('small.rk-file', firstLabel.title) : null, tagsOf(firstLabel), h('span.rk-grow'), h('small', ago(first.last))),
-                h('p', cleanPreview(first.text) || metaOf(first, firstLabel))),
-            h('span.rk-go', '继续', icon('fa-arrow-right'))),
-        grouped && firstGroup?.length > 1 ? groupOf(firstGroup, (r, more) => h('div.rk-grphead.rk-grphead-hero', more), n => `${first.name} 还有 ${n} 段更早的聊天`) : null,
-        list.length > 1 ? h('div.rk-labelrow', h('span.rk-label', others.length ? (grouped ? '其他角色' : '更早') : ''), h('div.rk-seg', modeBtn(true, '按角色'), modeBtn(false, '按时间'))) : null,
-        others.length ? h('div.rk-rows', others) : null,
-        !first && recents ? h('div.rk-empty', h('button.rk-btn.primary', { onclick: () => go('home') }, '去选一个角色')) : null));
+        h('p.rk-sub', all.length ? '接着上次的聊，或者从下面挑一段。' : recents ? '还没有聊天记录。' : '正在读取最近聊天…'),
+        all.length > 5 ? h('input.rk-input.rk-recent-search', { type: 'search', placeholder: '搜索角色、聊天名、最后一句话', value: recentQ, oninput: e => { recentQ = e.target.value; clearTimeout(timer); timer = setTimeout(renderBody, 120); } }) : null,
+        body));
+    renderBody();
 }
 
 // ---------- 设置工作区 ----------
@@ -1000,7 +1089,7 @@ export function unmount() {
     const c = ctx();
     for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
     charWatch?.disconnect(); charWatch = null;
-    chatsWatch?.disconnect(); chatsWatch = null; gridRO?.disconnect(); gridRO = null;
+    chatsWatch?.disconnect(); chatsWatch = null; closeRowPop(); gridRO?.disconnect(); gridRO = null;
     document.querySelectorAll('[data-rk-pre]').forEach(n => { delete n.dataset.rkPre; });
     document.querySelectorAll('[data-rk-name]').forEach(n => { delete n.dataset.rkName; });
     for (const n of extras.splice(0)) n.remove();
