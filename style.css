@@ -14,6 +14,31 @@ html.rk[data-rk-theme="paper"] {
     --rk-fg: #2a2620; --rk-mut: #7c7568; --rk-faint: #b1a999; --rk-acc: #ae5f38; --rk-acc-fg: #ffffff; --rk-soft: #f5e9df;
     --rk-hover: #f4f0e8; --rk-user: #f7f2e9; --rk-quote: #9c5230; --rk-em: #8c8476; --rk-shadow: 80, 60, 30;
 }
+html.rk[data-rk-theme="ink"] {
+    --rk-side: #f3f3f2; --rk-bg: #ffffff; --rk-panel: #ffffff; --rk-card: #f6f6f5; --rk-line: #ebebe9; --rk-line2: #dcdcd9;
+    --rk-fg: #18181a; --rk-mut: #6a6a6f; --rk-faint: #a9a9ad; --rk-acc: #1c1c1f; --rk-acc-fg: #ffffff; --rk-soft: #ececea;
+    --rk-hover: #f0f0ee; --rk-user: #f4f4f3; --rk-quote: #3b5ba9; --rk-em: #77777c; --rk-shadow: 20, 20, 22;
+}
+html.rk[data-rk-theme="sage"] {
+    --rk-side: #edf1eb; --rk-bg: #fcfdfb; --rk-panel: #fcfdfb; --rk-card: #f3f6f1; --rk-line: #e6ebe3; --rk-line2: #d5ddd1;
+    --rk-fg: #1f2a23; --rk-mut: #66736a; --rk-faint: #a3aea6; --rk-acc: #4f7f66; --rk-acc-fg: #ffffff; --rk-soft: #e3eee7;
+    --rk-hover: #eef2ec; --rk-user: #f0f4ee; --rk-quote: #3f7257; --rk-em: #788379; --rk-shadow: 40, 60, 45;
+}
+html.rk[data-rk-theme="rose"] {
+    --rk-side: #f6eeee; --rk-bg: #fffbfb; --rk-panel: #fffbfb; --rk-card: #faf2f2; --rk-line: #f0e4e4; --rk-line2: #e3d2d2;
+    --rk-fg: #2b2022; --rk-mut: #7d6a6d; --rk-faint: #b5a3a6; --rk-acc: #b5536a; --rk-acc-fg: #ffffff; --rk-soft: #f8e6ea;
+    --rk-hover: #f6eded; --rk-user: #faf0f1; --rk-quote: #a3475d; --rk-em: #8c797c; --rk-shadow: 80, 40, 50;
+}
+html.rk[data-rk-theme="midnight"] {
+    --rk-side: #0d1118; --rk-bg: #131824; --rk-panel: #131824; --rk-card: #1a2130; --rk-line: #222a3a; --rk-line2: #313b50;
+    --rk-fg: #e3e8f2; --rk-mut: #8b96aa; --rk-faint: #58627a; --rk-acc: #7aa2f7; --rk-acc-fg: #0c1220; --rk-soft: #1e2a44;
+    --rk-hover: #1c2434; --rk-user: #182031; --rk-quote: #9dbbff; --rk-em: #8f9ab0; --rk-shadow: 0, 0, 0;
+}
+html.rk[data-rk-theme="plum"] {
+    --rk-side: #131016; --rk-bg: #1a161e; --rk-panel: #1a161e; --rk-card: #221d27; --rk-line: #2a2430; --rk-line2: #3a3342;
+    --rk-fg: #e9e4ee; --rk-mut: #9a91a4; --rk-faint: #635b6d; --rk-acc: #c79ae6; --rk-acc-fg: #1a1020; --rk-soft: #30263a;
+    --rk-hover: #251f2b; --rk-user: #201b25; --rk-quote: #d9b6f2; --rk-em: #9c94a6; --rk-shadow: 0, 0, 0;
+}
 html.rk[data-rk-theme="graphite"] {
     --rk-side: #101113; --rk-bg: #17181b; --rk-panel: #17181b; --rk-card: #1e2024; --rk-line: #25272c; --rk-line2: #35383f;
     --rk-fg: #e4e6eb; --rk-mut: #8d929d; --rk-faint: #5b606a; --rk-acc: #e2946a; --rk-acc-fg: #1b1208; --rk-soft: #2e2520;
@@ -45,7 +70,7 @@ html.rk {
     --black30a: rgba(var(--rk-shadow), .06); --black50a: rgba(var(--rk-shadow), .08); --black70a: rgba(var(--rk-shadow), .10);
     --white20a: rgba(var(--rk-shadow), .07); --white30a: rgba(var(--rk-shadow), .10); --white50a: rgba(var(--rk-shadow), .18); --white70a: var(--rk-mut);
 }
-html.rk[data-rk-theme="graphite"] { --white20a: rgba(255,255,255,.06); --white30a: rgba(255,255,255,.1); --white50a: rgba(255,255,255,.2); color-scheme: dark; }
+html.rk:is([data-rk-theme="graphite"], [data-rk-theme="midnight"], [data-rk-theme="plum"]) { --white20a: rgba(255,255,255,.06); --white30a: rgba(255,255,255,.1); --white50a: rgba(255,255,255,.2); color-scheme: dark; }
 html.rk body { background: var(--rk-side); color: var(--rk-fg); font-size: 14px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 html.rk * { text-shadow: none; }
 html.rk ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -145,7 +170,14 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-side .rk-brand .rk-side-edit:hover { opacity: 1; }
 /* 设置里一行放不下的多选 */
 #rk-work .rk-row.rk-row-block { flex-direction: column; align-items: stretch; gap: 10px; }
-#rk-work .rk-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+#rk-work .rk-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#rk-work .rk-pick-label { color: var(--rk-faint); margin-right: 2px; }
+#rk-work .rk-navedit { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 12px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line); }
+#rk-work .rk-navrow { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 4px 0 10px; border-radius: 8px; }
+#rk-work .rk-navrow:hover { background: var(--rk-hover); }
+#rk-work .rk-navrow > svg.rk-i { width: 15px; height: 15px; color: var(--rk-mut); flex: none; }
+#rk-work .rk-navrow .rk-ib { width: 28px; height: 28px; }
+#rk-work .rk-navrow .rk-ib[disabled] { opacity: .25; pointer-events: none; }
 #rk-work .rk-pick button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 999px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2); color: var(--rk-mut); font-size: 12.5px; white-space: nowrap; }
 #rk-work .rk-pick button svg.rk-i { width: 14px; height: 14px; }
 #rk-work .rk-pick button.on { background: var(--rk-soft); box-shadow: 0 0 0 1px var(--rk-acc); color: var(--rk-acc); font-weight: 500; }
@@ -299,14 +331,11 @@ html.rk #rk-shell .rk-pinned > .rk-pin { background: var(--rk-acc); border-color
 #rk-work .rk-range { display: inline-flex; align-items: center; gap: 10px; flex: none; }
 #rk-work .rk-range input { width: 180px; margin: 0; }
 #rk-work .rk-range output { width: 56px; text-align: right; font-variant-numeric: tabular-nums; color: var(--rk-mut); }
-#rk-work .rk-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 4px 0 8px; }
+#rk-work .rk-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; padding: 4px 0 8px; }
 #rk-work .rk-theme { border: 1.5px solid var(--rk-line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 #rk-work .rk-theme.on { border-color: var(--rk-acc); color: var(--rk-acc); font-weight: 600; }
 #rk-work .rk-swatch { display: flex; width: 100%; height: 44px; border-radius: 6px; overflow: hidden; border: 1px solid var(--rk-line); }
 #rk-work .rk-swatch i { flex: 1; } #rk-work .rk-swatch i:first-child { flex: .5; }
-.rk-theme[data-t="mist"] i:nth-child(1) { background: #eef1f5; } .rk-theme[data-t="mist"] i:nth-child(2) { background: #ffffff; } .rk-theme[data-t="mist"] i:nth-child(3) { background: #4b6ea9; }
-.rk-theme[data-t="paper"] i:nth-child(1) { background: #f2efe8; } .rk-theme[data-t="paper"] i:nth-child(2) { background: #fffdf9; } .rk-theme[data-t="paper"] i:nth-child(3) { background: #ae5f38; }
-.rk-theme[data-t="graphite"] i:nth-child(1) { background: #101113; } .rk-theme[data-t="graphite"] i:nth-child(2) { background: #17181b; } .rk-theme[data-t="graphite"] i:nth-child(3) { background: #e2946a; }
 html.rk input.rk-switch { -webkit-appearance: none; appearance: none; width: 34px !important; height: 20px !important; border-radius: 10px !important; background: var(--rk-faint) !important; border: 0 !important; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .12s; }
 html.rk input.rk-switch::before { clip-path: none !important; background: #fff !important; opacity: 1 !important; content: "" !important; position: absolute; left: 2px !important; top: 2px !important; width: 16px !important; height: 16px !important; border-radius: 50%; background: #fff; border: 0 !important; transform: none !important; transition: left .12s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
 html.rk input.rk-switch:checked { background: var(--rk-acc) !important; }
@@ -1003,19 +1032,20 @@ html.rk #select_chat_popup #select_chat_cross:hover { background: var(--rk-hover
 html.rk #select_chat_popup #select_chat_search { order: 3; flex: 1 1 100%; height: 36px; margin: 4px 0 0; padding: 0 12px; border: 1px solid var(--rk-line2) !important; border-radius: 10px; background: var(--rk-bg) !important; color: var(--rk-fg) !important; font-size: 13px; box-shadow: none !important; }
 html.rk #select_chat_popup #select_chat_div { flex: 1 1 auto; min-height: 0; height: auto; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 html.rk #select_chat_popup .select_chat_block_wrapper { display: block; margin: 0; }
-html.rk #select_chat_popup .select_chat_block { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name actions" "info info" "mes mes"; gap: 3px 10px; align-items: center; margin: 0 !important; padding: 11px 14px 12px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; cursor: pointer; }
+html.rk #select_chat_popup .select_chat_block { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name rename actions" "info info info" "mes mes mes"; gap: 3px 10px; align-items: center; margin: 0 !important; padding: 11px 14px 12px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; cursor: pointer; }
 html.rk #select_chat_popup .select_chat_block:hover { background: var(--rk-hover) !important; }
 html.rk #select_chat_popup .select_chat_block[highlight] { background: color-mix(in srgb, var(--rk-acc) 9%, var(--rk-card)) !important; box-shadow: inset 3px 0 0 var(--rk-acc) !important; }
-html.rk #select_chat_popup .select_chat_name_wrapper, html.rk #select_chat_popup .select_chat_name_wrapper > .flex-container { display: contents !important; }
+/* 名字那一行的外壳：新版是类名，TauriTavern 2.3 是 id，里面还多套一层——都摊平，交给外面的网格排 */
+html.rk #select_chat_popup :is(.select_chat_name_wrapper, #select_chat_name_wrapper), html.rk #select_chat_popup :is(.select_chat_name_wrapper, #select_chat_name_wrapper) > .flex-container { display: contents !important; }
 html.rk #select_chat_popup .select_chat_block_filename_item { opacity: 1; }
 html.rk #select_chat_popup .select_chat_block_filename { grid-area: name; width: auto; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--rk-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.rk #select_chat_popup .select_chat_actions { grid-area: actions; display: flex !important; align-items: center; gap: 2px !important; margin: 0; }
-html.rk #select_chat_popup .renameChatButton { grid-area: actions; justify-self: start; }
+html.rk #select_chat_popup .renameChatButton { grid-area: rename; }
 html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--rk-faint); opacity: 0; font-size: 12px; cursor: pointer; filter: none; }
 html.rk #select_chat_popup .select_chat_block:is(:hover, :focus-within, [highlight]) :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: 1; }
 html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross):hover { background: var(--rk-panel); color: var(--rk-fg); }
 html.rk #select_chat_popup .select_chat_block .PastChat_cross:hover { color: #d6455d; }
-html.rk #select_chat_popup .select_chat_block .renameChatButton { margin-right: 80px; }
+html.rk #select_chat_popup .select_chat_block .renameChatButton { margin: 0 -6px 0 0; }
 html.rk #select_chat_popup .select_chat_info { grid-area: info; display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 !important; margin: 0; font-size: 11.5px; color: var(--rk-mut); }
 html.rk #select_chat_popup .select_chat_info small { font-size: 11.5px; color: var(--rk-mut); white-space: nowrap; }
 html.rk #select_chat_popup .select_chat_info small:not(:empty) + small:not(:empty)::before { content: '·'; margin: 0 6px; color: var(--rk-faint); }
@@ -1024,9 +1054,24 @@ html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre] { font-size: 0; l
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { content: attr(data-rk-pre); font-size: 12.5px; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre=""]::before { content: '（没有可预览的文字）'; color: var(--rk-faint); }
 html.rk #select_chat_popup hr { display: none; }
+/* 文件名换成"什么时候开始 · 导入 · 分支"这种给人看的写法（原文还在，只是不显示） */
+html.rk #select_chat_popup .select_chat_block_filename[data-rk-name] { font-size: 0; }
+html.rk #select_chat_popup .select_chat_block_filename[data-rk-name]::before { content: attr(data-rk-name); font-size: 13px; }
+html.rk #select_chat_popup [name="selectChatPopupHeader"] .notes-link { display: none; }
 @media (max-width: 900px) {
     html.rk #select_chat_popup { width: calc(100vw - 16px) !important; max-height: 90vh !important; border-radius: 16px !important; }
-    html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: 1; }
+    /* 手机上每条压成三行：名字 + 操作 / 时间·大小·条数 / 一行预览；头部压成一行按钮加一行搜索 */
+    html.rk #select_chat_popup [name="selectChatPopupHeader"] { padding: 10px 12px 8px; gap: 6px; }
+    html.rk #select_chat_popup #selectChatPopupHeaderText { font-size: 15px; }
+    html.rk #select_chat_popup [name="selectChatPopupHeader"] .menu_button { height: 30px; min-height: 30px; padding: 0 9px; }
+    html.rk #select_chat_popup [name="selectChatPopupHeader"] .menu_button:not(#newChatFromManageScreenButton) span { display: none; }
+    html.rk #select_chat_popup #select_chat_search { height: 32px; margin-top: 2px; }
+    html.rk #select_chat_popup #select_chat_div { padding: 6px 8px 10px; gap: 2px; }
+    html.rk #select_chat_popup .select_chat_block { padding: 7px 10px 8px !important; gap: 1px 6px; border-radius: 10px !important; }
+    html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: .75; width: 24px; height: 24px; font-size: 11.5px; }
+    html.rk #select_chat_popup .select_chat_info, html.rk #select_chat_popup .select_chat_info small { font-size: 11px; }
+    html.rk #select_chat_popup .select_chat_block_mes { margin-top: 1px; -webkit-line-clamp: 1; }
+    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { font-size: 12px; line-height: 1.5; -webkit-line-clamp: 1; }
 }
 
 /* 用户身份：名字单独一行，按钮在下面一行 */

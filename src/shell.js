@@ -8,7 +8,7 @@
 const KEY = 'tavernRedo';
 const DEFAULTS = {
     enabled: true,
-    theme: 'mist',        // mist 雾蓝 | paper 暖白 | graphite 石墨
+    theme: 'mist',        // 配色，见 THEMES
     font: 14.5,           // 聊天字号 px（电脑）
     fontM: 13,            // 聊天字号 px（手机）：手机和电脑分开记，屏幕小，合适的字号不一样
     col: 820,             // 聊天栏宽度 px
@@ -40,7 +40,7 @@ const DEFAULTS = {
     diag: true,           // 每页底部显示"复制页面结构"的入口（排查排版问题用）
     fastChat: false,      // 长聊天加速（实验）：屏幕外的消息不参与排版
     sideList: true,       // 侧栏显示"继续聊天"
-    sideExtra: [],        // 自己加到侧栏里的页面，值是 "组:面板"，如 "settings:rm_extensions_block"
+    nav: ['recent', 'home', 'world', 'model', 'settings'],   // 侧栏里的入口和顺序。除了这五个，还可以放 "组:面板"，如 "settings:rm_extensions_block"
     sideCount: 30,        // 侧栏最多列几条
     sideDedupe: true,     // 侧栏里同一个角色只列最近的一次聊天
     sideText: true,       // 侧栏条目显示最后一句话
@@ -59,7 +59,9 @@ const DEFAULTS = {
     allOpen: {},          // 每个面板"全部选项"是否展开
 };
 
-const THEMES = [['mist', '雾蓝'], ['paper', '暖白'], ['graphite', '石墨']];
+// 配色：只管颜色。[id, 名称, 侧栏色, 纸面色, 主色]（后三个只用来画色卡，真正的颜色在 style.css 里）。以后的"主题样式""布局"是另外的东西，不放这里。
+const THEMES = [['mist', '雾蓝', '#eef1f5', '#ffffff', '#4b6ea9'], ['paper', '暖白', '#f2efe8', '#fffdf9', '#ae5f38'], ['ink', '墨白', '#f3f3f2', '#ffffff', '#1c1c1f'], ['sage', '青瓷', '#edf1eb', '#fcfdfb', '#4f7f66'], ['rose', '胭脂', '#f6eeee', '#fffbfb', '#b5536a'],
+    ['graphite', '石墨', '#101113', '#17181b', '#e2946a'], ['midnight', '夜蓝', '#0d1118', '#131824', '#7aa2f7'], ['plum', '暮紫', '#131016', '#1a161e', '#c79ae6']];
 // 可以自己改的颜色：[设置键, 名称, 说明]
 const COLORS = [['acc', '主色', '按钮、选中项、链接'], ['bg', '页面背景', ''], ['side', '侧栏背景', ''], ['card', '卡片和输入框', ''], ['fg', '文字', ''], ['mut', '次要文字', '时间、说明'], ['quote', '对话文字', '引号里的话'], ['user', '自己的消息底色', '']];
 
@@ -72,7 +74,11 @@ const GROUPS = {
 
 // 可以自己放进侧栏的页面，以及它们在侧栏里用的图标
 const PANE_ICON = { 'left-nav-panel': 'fa-sliders', rm_api_block: 'rk-plug', AdvancedFormatting: 'rk-type', 'user-settings-block': 'rk-palette', PersonaManagement: 'fa-user', Backgrounds: 'rk-image', rm_extensions_block: 'rk-layers' };
-const SHORTCUTS = ['model', 'settings'].flatMap(g => GROUPS[g].panes.map(([id, label]) => ({ key: `${g}:${id}`, group: g, pane: id, label, icon: PANE_ICON[id] || 'fa-gear' })));
+const NAV_BASE = [['recent', '最近聊天', 'fa-clock-rotate-left'], ['home', '角色', 'fa-address-book'], ['world', '世界书', 'fa-book-atlas'], ['model', '预设与接口', 'fa-sliders'], ['settings', '设置', 'fa-gear']];
+const NAV_ITEMS = [...NAV_BASE.map(([key, label, icon]) => ({ key, group: key, label, icon })),
+    ...['model', 'settings'].flatMap(g => GROUPS[g].panes.map(([id, label]) => ({ key: `${g}:${id}`, group: g, pane: id, label, icon: PANE_ICON[id] || 'fa-gear' })))];
+// "设置"拿掉就回不来了，所以它总在
+const navList = () => { const keys = (S.nav || []).filter(k => NAV_ITEMS.some(x => x.key === k)); if (!keys.includes('settings')) keys.push('settings'); return keys.map(k => NAV_ITEMS.find(x => x.key === k)); };
 
 const ctx = () => globalThis.SillyTavern.getContext();
 let S;                       // 当前设置
@@ -113,7 +119,7 @@ const ICONS = {
     'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
     'fa-book-atlas': 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6', 'fa-sliders': 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
     'fa-gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
-    'fa-chevron-down': 'M6 9l6 6 6-6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
+    'fa-chevron-down': 'M6 9l6 6 6-6', 'fa-chevron-up': 'M6 15l6-6 6 6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
     'rk-type': 'M5 7V5h14v2M12 5v14M9 19h6', 'rk-palette': 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 2-2 0-1.2-.6-2 1-2h2a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 12h.01M9.5 8h.01M14.5 8h.01', 'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
     'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
     'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
@@ -315,14 +321,13 @@ function renderSide() {
         for (const r of list) { const k = r.kind + r.id; if (seen.has(k)) seen.get(k).more++; else seen.set(k, { ...r, more: 0 }); }
         list = [...seen.values()];
     }
-    // 自己加进来的页面：点了直接到那一页。它亮着的时候，所属的"设置"/"预设与接口"就不再同时亮
-    const extras = SHORTCUTS.filter(x => (S.sideExtra || []).includes(x.key));
-    const onExtra = extras.some(x => page === x.group && tab[x.group] === x.pane);
-    const nav = (id, label, ic) => h('button.rk-nav', { class: `rk-nav${page === id && !onExtra ? ' on' : ''}`, onclick: () => go(id) }, icon(ic), h('span', label));
-    const extraNav = x => h('button.rk-nav', { class: `rk-nav${page === x.group && tab[x.group] === x.pane ? ' on' : ''}`, onclick: () => { tab[x.group] = x.pane; go(x.group); enter(); } }, icon(x.icon), h('span', x.label));
+    // 侧栏入口按用户排的顺序画。直达某一页的入口亮着时，它所属的"设置"/"预设与接口"不再同时亮
+    const items = navList();
+    const isOn = x => (x.pane ? page === x.group && tab[x.group] === x.pane : page === x.key && !items.some(y => y.pane && y.group === page && tab[page] === y.pane));
+    const navOf = x => h('button.rk-nav', { class: `rk-nav${isOn(x) ? ' on' : ''}`, onclick: () => { if (x.pane) tab[x.group] = x.pane; go(x.group); if (x.pane) enter(); } }, icon(x.icon), h('span', x.label));
     side.replaceChildren(
         h('div.rk-brand', h('div.rk-logo', icon('fa-wine-glass')), h('b', '酒馆'), h('button.rk-ib.rk-side-edit', { title: '选择侧栏里放哪些页面', onclick: () => { tab.settings = 'layout'; go('settings'); enter(); } }, icon('fa-pen')), h('button.rk-ib', { title: '收起侧栏', onclick: () => toggleSide() }, icon('fa-angles-left'))),
-        h('nav', nav('recent', '最近聊天', 'fa-clock-rotate-left'), nav('home', '角色', 'fa-address-book'), nav('world', '世界书', 'fa-book-atlas'), nav('model', '预设与接口', 'fa-sliders'), nav('settings', '设置', 'fa-gear'), extras.map(extraNav)),
+        h('nav', items.map(navOf)),
         S.sideList ? h('div.rk-sec', '继续聊天') : h('div.rk-grow'),
         S.sideList && h('div.rk-recent', list.length ? list.slice(0, S.sideCount).map(r => h('button.rk-chat', { class: `rk-chat${cur && cur.kind === r.kind && cur.id === r.id && (S.sideDedupe || curChat === r.chat) ? ' on' : ''}`, title: r.chat, onclick: () => openChat(r) },
             avatarEl(r), h('span.rk-grow', h('span.rk-chat-top', h('b', r.name), r.more ? h('i.rk-badge', `${r.more + 1} 段`) : null, h('span.rk-grow'), h('small', ago(r.last))),
@@ -496,7 +501,11 @@ function watchChatList() {
     const list = document.getElementById('select_chat_div');
     if (!list) return;
     const clean = t => t.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\/?[a-zA-Z_][^<>]{0,200}>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s*\|\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s.…·]+/, '').trim();
-    const run = () => { for (const m of list.querySelectorAll('.select_chat_block_mes')) { const t = clean(m.textContent || ''); if (m.dataset.rkPre !== t) m.dataset.rkPre = t; } };
+    const run = () => {
+        for (const m of list.querySelectorAll('.select_chat_block_mes')) { const t = cleanPreview(clean(m.textContent || '').replace(/ · /g, ' | ')); if (m.dataset.rkPre !== t) m.dataset.rkPre = t; }
+        const who = ctx().name2 || '';
+        for (const n of list.querySelectorAll('.select_chat_block_filename')) { const l = chatLabel({ chat: (n.textContent || '').replace(/\.jsonl$/, ''), name: who }); const t = [l.title, l.started && `${l.started} 开始`, ...l.tags].filter(Boolean).join(' · ') || '未命名'; if (n.dataset.rkName !== t) n.dataset.rkName = t; }
+    };
     let timer;
     chatsWatch = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(run, 30); });
     chatsWatch.observe(list, { childList: true, subtree: true });
@@ -729,8 +738,8 @@ function lookPane(kind) {
         const color = ([key, name, hint]) => h('label.rk-color', h('input', { type: 'color', value: S.colors[key] || hexOf(live.getPropertyValue(`--rk-${key}`)), oninput: e => { S.colors[key] = e.target.value; applyLook(); }, onchange: () => { save(); render(); } }),
             h('span.rk-grow', h('b', name, S.colors[key] ? h('i.rk-dot', { title: '已自定义' }) : null), hint ? h('small', hint) : null));
         return h('div.rk-look',
-            box('整体风格', h('div.rk-themes', THEMES.map(([id, name]) => h('button', { type: 'button', class: `rk-theme${S.theme === id ? ' on' : ''}`, data: { t: id }, onclick: () => { S.theme = id; S.colors = {}; save(); rerender(); } }, h('span.rk-swatch', h('i'), h('i'), h('i')), name))),
-                h('p.rk-hint', '换风格会把下面自己改过的颜色恢复成这套风格的默认色。')),
+            box('配色', h('div.rk-themes', THEMES.map(([id, name, c1, c2, c3]) => h('button', { type: 'button', class: `rk-theme${S.theme === id ? ' on' : ''}`, data: { t: id }, onclick: () => { S.theme = id; S.colors = {}; save(); rerender(); } }, h('span.rk-swatch', h('i', { style: `background:${c1}` }), h('i', { style: `background:${c2}` }), h('i', { style: `background:${c3}` })), name))),
+                h('p.rk-hint', '换配色会把下面自己改过的颜色恢复成这套配色的默认色。')),
             box('酒馆原来的主题', row('酒馆主题、自定义 CSS', '还在原来的地方，照常生效：消息、思维链这些由主题 CSS 写的样式会保留。主题里的界面配色在新界面下不起作用，配色用上面这几项', h('button.rk-btn.small', { type: 'button', onclick: e => { e.preventDefault(); tab.settings = 'user-settings-block'; render(); enter(); } }, '打开'))),
             h('div.rk-box', h('div.rk-boxhead', h('h4', '自己配色'), h('button.rk-btn.small', { type: 'button', disabled: !Object.keys(S.colors).length, onclick: () => { S.colors = {}; save(); rerender(); } }, '恢复默认颜色')),
                 h('div.rk-colors', COLORS.map(color))),
@@ -741,8 +750,12 @@ function lookPane(kind) {
             box('整体', row('界面大小', `侧栏、页头、设置页整体放大或缩小；聊天正文的字号在"聊天显示"里调。${deviceNote}`, range(phone ? 'zoomM' : 'zoom', 70, 130, 5, '%')),
                 row('页头高度', null, seg('headCompact', [[false, '标准'], [true, '矮']]))),
             box('侧栏',
-                h('div.rk-row.rk-row-block', h('span', h('b', '侧栏里再放哪些页面'), h('small', '常用的页面点一下就加到侧栏，不用每次先进"设置"再找；再点一下拿掉')),
-                    h('div.rk-pick', SHORTCUTS.map(x => h('button', { type: 'button', class: (S.sideExtra || []).includes(x.key) ? 'on' : '', onclick: e => { e.preventDefault(); const cur = new Set(S.sideExtra || []); if (cur.has(x.key)) cur.delete(x.key); else cur.add(x.key); S.sideExtra = SHORTCUTS.map(y => y.key).filter(k => cur.has(k)); save(); rerender(); } }, icon(x.icon), x.label)))),
+                h('div.rk-row.rk-row-block', h('span', h('b', '侧栏里的入口'), h('small', '用箭头调顺序，用 × 拿掉；下面可以把别的页面加进来。拿掉的页面随时能在这里加回去（"设置"不能拿掉，不然就回不到这一页了）')),
+                    h('div.rk-navedit', navList().map((x, i, all) => { const move = d => e => { e.preventDefault(); const keys = all.map(y => y.key); const j = i + d; [keys[i], keys[j]] = [keys[j], keys[i]]; S.nav = keys; save(); rerender(); };
+                        return h('div.rk-navrow', icon(x.icon), h('span.rk-grow', x.label),
+                            h('button.rk-ib', { type: 'button', title: '上移', disabled: i === 0, onclick: move(-1) }, icon('fa-chevron-up')), h('button.rk-ib', { type: 'button', title: '下移', disabled: i === all.length - 1, onclick: move(1) }, icon('fa-chevron-down')),
+                            h('button.rk-ib', { type: 'button', title: x.key === 'settings' ? '"设置"不能拿掉' : '从侧栏拿掉', disabled: x.key === 'settings', onclick: e => { e.preventDefault(); S.nav = all.map(y => y.key).filter(k => k !== x.key); save(); rerender(); } }, icon('fa-xmark'))); })),
+                    (() => { const have = new Set(navList().map(x => x.key)); const rest = NAV_ITEMS.filter(x => !have.has(x.key)); return rest.length ? h('div.rk-pick', h('small.rk-pick-label', '可以加的：'), rest.map(x => h('button', { type: 'button', onclick: e => { e.preventDefault(); S.nav = [...navList().map(y => y.key), x.key]; save(); rerender(); } }, icon('fa-plus'), x.label))) : null; })()),
                 row('位置', '手机上始终从左边滑出', seg('sidePos', [['left', '左边'], ['right', '右边']])),
                 row('宽度', null, range('sideW', 200, 400, 4, 'px')),
                 row('默认展开', '收起后点页头左边的按钮可以叫出来', sw('side')),
@@ -989,6 +1002,7 @@ export function unmount() {
     charWatch?.disconnect(); charWatch = null;
     chatsWatch?.disconnect(); chatsWatch = null; gridRO?.disconnect(); gridRO = null;
     document.querySelectorAll('[data-rk-pre]').forEach(n => { delete n.dataset.rkPre; });
+    document.querySelectorAll('[data-rk-name]').forEach(n => { delete n.dataset.rkName; });
     for (const n of extras.splice(0)) n.remove();
     for (const p of Object.values(panes)) p.watch?.(false);
     for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
@@ -1022,6 +1036,7 @@ export function toggle() { if (S) setEnabled(!root); }
 export function start() {
     const stored = ctx().extensionSettings[KEY] || {};
     S = { ...structuredClone(DEFAULTS), ...stored, colors: { ...(stored.colors || {}) }, pins: { ...DEFAULTS.pins, ...(stored.pins || {}) }, allOpen: { ...(stored.allOpen || {}) }, sub: { ...(stored.sub || {}) } };
+    if (!Array.isArray(stored.nav)) S.nav = [...DEFAULTS.nav, ...(Array.isArray(stored.sideExtra) ? stored.sideExtra : [])];   // 0.7.0 里另加的入口并进来
     // 旧版本存下来的设置：聊天背景以前默认不显示，很容易让人以为背景丢了，升级时改成显示一次
     const from = stored.v || 1;
     if (from < 2) S.background = true;
