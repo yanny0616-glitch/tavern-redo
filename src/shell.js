@@ -40,6 +40,7 @@ const DEFAULTS = {
     diag: true,           // 每页底部显示"复制页面结构"的入口（排查排版问题用）
     fastChat: false,      // 长聊天加速（实验）：屏幕外的消息不参与排版
     sideList: true,       // 侧栏显示"继续聊天"
+    sideExtra: [],        // 自己加到侧栏里的页面，值是 "组:面板"，如 "settings:rm_extensions_block"
     sideCount: 30,        // 侧栏最多列几条
     sideDedupe: true,     // 侧栏里同一个角色只列最近的一次聊天
     sideText: true,       // 侧栏条目显示最后一句话
@@ -68,6 +69,10 @@ const GROUPS = {
     model: { title: '预设与接口', icon: 'fa-sliders', panes: [['left-nav-panel', '预设'], ['rm_api_block', '接口连接'], ['AdvancedFormatting', '格式']] },
     settings: { title: '设置', icon: 'fa-gear', panes: [['look', '外观'], ['layout', '布局'], ['chatlook', '聊天显示'], ['startup', '启动与其他'], ['user-settings-block', '酒馆主题与选项'], ['PersonaManagement', '用户身份'], ['Backgrounds', '背景'], ['rm_extensions_block', '扩展']] },
 };
+
+// 可以自己放进侧栏的页面，以及它们在侧栏里用的图标
+const PANE_ICON = { 'left-nav-panel': 'fa-sliders', rm_api_block: 'rk-plug', AdvancedFormatting: 'rk-type', 'user-settings-block': 'rk-palette', PersonaManagement: 'fa-user', Backgrounds: 'rk-image', rm_extensions_block: 'rk-layers' };
+const SHORTCUTS = ['model', 'settings'].flatMap(g => GROUPS[g].panes.map(([id, label]) => ({ key: `${g}:${id}`, group: g, pane: id, label, icon: PANE_ICON[id] || 'fa-gear' })));
 
 const ctx = () => globalThis.SillyTavern.getContext();
 let S;                       // 当前设置
@@ -108,7 +113,8 @@ const ICONS = {
     'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
     'fa-book-atlas': 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6', 'fa-sliders': 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
     'fa-gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
-    'fa-chevron-down': 'M6 9l6 6 6-6', 'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+    'fa-chevron-down': 'M6 9l6 6 6-6', 'rk-layers': 'M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5', 'rk-plug': 'M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4', 'rk-image': 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
+    'rk-type': 'M5 7V5h14v2M12 5v14M9 19h6', 'rk-palette': 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 2-2 0-1.2-.6-2 1-2h2a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 12h.01M9.5 8h.01M14.5 8h.01', 'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
     'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
     'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
     'fa-file-import': 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5', 'fa-table-cells-large': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -309,10 +315,14 @@ function renderSide() {
         for (const r of list) { const k = r.kind + r.id; if (seen.has(k)) seen.get(k).more++; else seen.set(k, { ...r, more: 0 }); }
         list = [...seen.values()];
     }
-    const nav = (id, label, ic) => h('button.rk-nav', { class: `rk-nav${page === id ? ' on' : ''}`, onclick: () => go(id) }, icon(ic), h('span', label));
+    // 自己加进来的页面：点了直接到那一页。它亮着的时候，所属的"设置"/"预设与接口"就不再同时亮
+    const extras = SHORTCUTS.filter(x => (S.sideExtra || []).includes(x.key));
+    const onExtra = extras.some(x => page === x.group && tab[x.group] === x.pane);
+    const nav = (id, label, ic) => h('button.rk-nav', { class: `rk-nav${page === id && !onExtra ? ' on' : ''}`, onclick: () => go(id) }, icon(ic), h('span', label));
+    const extraNav = x => h('button.rk-nav', { class: `rk-nav${page === x.group && tab[x.group] === x.pane ? ' on' : ''}`, onclick: () => { tab[x.group] = x.pane; go(x.group); enter(); } }, icon(x.icon), h('span', x.label));
     side.replaceChildren(
-        h('div.rk-brand', h('div.rk-logo', icon('fa-wine-glass')), h('b', '酒馆'), h('button.rk-ib', { title: '收起侧栏', onclick: () => toggleSide() }, icon('fa-angles-left'))),
-        h('nav', nav('recent', '最近聊天', 'fa-clock-rotate-left'), nav('home', '角色', 'fa-address-book'), nav('world', '世界书', 'fa-book-atlas'), nav('model', '预设与接口', 'fa-sliders'), nav('settings', '设置', 'fa-gear')),
+        h('div.rk-brand', h('div.rk-logo', icon('fa-wine-glass')), h('b', '酒馆'), h('button.rk-ib.rk-side-edit', { title: '选择侧栏里放哪些页面', onclick: () => { tab.settings = 'layout'; go('settings'); enter(); } }, icon('fa-pen')), h('button.rk-ib', { title: '收起侧栏', onclick: () => toggleSide() }, icon('fa-angles-left'))),
+        h('nav', nav('recent', '最近聊天', 'fa-clock-rotate-left'), nav('home', '角色', 'fa-address-book'), nav('world', '世界书', 'fa-book-atlas'), nav('model', '预设与接口', 'fa-sliders'), nav('settings', '设置', 'fa-gear'), extras.map(extraNav)),
         S.sideList ? h('div.rk-sec', '继续聊天') : h('div.rk-grow'),
         S.sideList && h('div.rk-recent', list.length ? list.slice(0, S.sideCount).map(r => h('button.rk-chat', { class: `rk-chat${cur && cur.kind === r.kind && cur.id === r.id && (S.sideDedupe || curChat === r.chat) ? ' on' : ''}`, title: r.chat, onclick: () => openChat(r) },
             avatarEl(r), h('span.rk-grow', h('span.rk-chat-top', h('b', r.name), r.more ? h('i.rk-badge', `${r.more + 1} 段`) : null, h('span.rk-grow'), h('small', ago(r.last))),
@@ -730,7 +740,10 @@ function lookPane(kind) {
         return h('div.rk-look',
             box('整体', row('界面大小', `侧栏、页头、设置页整体放大或缩小；聊天正文的字号在"聊天显示"里调。${deviceNote}`, range(phone ? 'zoomM' : 'zoom', 70, 130, 5, '%')),
                 row('页头高度', null, seg('headCompact', [[false, '标准'], [true, '矮']]))),
-            box('侧栏', row('位置', '手机上始终从左边滑出', seg('sidePos', [['left', '左边'], ['right', '右边']])),
+            box('侧栏',
+                h('div.rk-row.rk-row-block', h('span', h('b', '侧栏里再放哪些页面'), h('small', '常用的页面点一下就加到侧栏，不用每次先进"设置"再找；再点一下拿掉')),
+                    h('div.rk-pick', SHORTCUTS.map(x => h('button', { type: 'button', class: (S.sideExtra || []).includes(x.key) ? 'on' : '', onclick: e => { e.preventDefault(); const cur = new Set(S.sideExtra || []); if (cur.has(x.key)) cur.delete(x.key); else cur.add(x.key); S.sideExtra = SHORTCUTS.map(y => y.key).filter(k => cur.has(k)); save(); rerender(); } }, icon(x.icon), x.label)))),
+                row('位置', '手机上始终从左边滑出', seg('sidePos', [['left', '左边'], ['right', '右边']])),
                 row('宽度', null, range('sideW', 200, 400, 4, 'px')),
                 row('默认展开', '收起后点页头左边的按钮可以叫出来', sw('side')),
                 row('显示"继续聊天"列表', null, sw('sideList')),
