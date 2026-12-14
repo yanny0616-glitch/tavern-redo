@@ -47,6 +47,7 @@ const DEFAULTS = {
     pins: {
         'left-nav-panel': ['openai_api-presets', 'temp_openai', 'openai_max_tokens', 'openai_max_context', 'stream_toggle'],
     },
+    sub: {},              // 每个面板停在哪个分页
     allOpen: {},          // 每个面板"全部选项"是否展开
 };
 
@@ -422,29 +423,46 @@ function buildPane(id) {
             pane.append(h('div.rk-panebar', h('span.rk-grow', h('b', '世界书'), h('small', '"常用"只显示关键字、内容和位置；扫描、分组、递归这些高级项在"全部"里')), seg));
             set(S.wiMode === 'full' ? 'full' : 'simple');
         }
+        if (id === 'rm_api_block') apiStatus(pane, panel);
         relocate(panel, pane);
         return pane;
     }
+    // 页面顶部的分页：这个面板自己的几页 + "常用"（自己挑的选项）。右边的"自己选"打开后，其他分页里每个选项上会出现图钉。
     const fav = h('div.rk-fav');
-    const favCard = h('div.rk-favcard', h('div.rk-favhead', h('b', '常用'), h('span.rk-grow'),
-        h('button.rk-btn.small', { onclick: e => { const on = pane.classList.toggle('rk-editing'); e.currentTarget.lastChild.textContent = on ? '完成' : '自己选'; if (on) all.open = true; } }, icon('fa-thumbtack'), '自己选')),
-        h('p.rk-hint', '点"自己选"，然后点任意选项右上角的图钉，就能把它放进或移出"常用"。'), fav);
-    const all = h('details.rk-all', { ontoggle: () => { S.allOpen[id] = all.open; save(); } }, h('summary', '全部选项'));
-    relocate(panel, all);
-    pane.append(favCard, all);
+    const favCard = h('div.rk-favcard', h('p.rk-hint', '这里放你自己挑的常用选项：点右上角"自己选"，再到其他分页里点选项上的图钉。'), fav);
+    const seg = h('div.rk-seg');
+    const editBtn = h('button.rk-btn.small', { type: 'button', onclick: () => setEditing(!pane.classList.contains('rk-editing')) }, icon('fa-thumbtack'), h('span', '自己选'));
+    // 预设页在"聊天补全"下分成三页；其他接口类型的结构不同，就整页显示
+    const tabsOf = () => (id === 'left-nav-panel' && ctx().mainApi === 'openai' ? [['prompts', '提示词'], ['params', '参数'], ['more', '其他']] : [['all', '全部']]);
+    const setSub = k => { S.sub[id] = k; save(); pane.dataset.sub = k; for (const b of seg.children) b.classList.toggle('on', b.dataset.k === k); pane.syncPins?.(); };
+    const setEditing = on => { pane.classList.toggle('rk-editing', on); editBtn.lastChild.textContent = on ? '完成' : '自己选'; if (on && pane.dataset.sub === 'fav') setSub(tabsOf()[0][0]); };
+    pane.refreshSub = () => {
+        const tabs = [...tabsOf(), ['fav', '常用']];
+        seg.replaceChildren(...tabs.map(([k, t]) => h('button', { type: 'button', data: { k }, onclick: () => setSub(k) }, t)));
+        pane.dataset.api = ctx().mainApi || '';
+        setSub(tabs.some(([k]) => k === S.sub[id]) ? S.sub[id] : tabs[0][0]);
+    };
+    const wrap = h('div.rk-panelwrap');
+    relocate(panel, wrap);
+    pane.append(h('div.rk-subbar', seg, h('span.rk-grow'), editBtn), wrap, favCard);
+    pane.refreshSub();
 
     const blocks = pane.blocks = new Set();   // 加过图钉的块；切回原版时要逐个清理（它们可能正被酒馆摘在页面外）
-    const sync = () => {
-        const pins = S.pins[id] || [];
-        // 先把不再钉住的放回原位，再把钉住的按顺序放进"常用"
-        for (const b of [...fav.children]) if (!pins.includes(b.dataset.rkKey)) { restore(b); b.classList.remove('rk-pinned'); }
+    // 钉住的选项只在看"常用"页时才搬过去，其余时候留在原位——不然"参数"页里就缺了温度、上下文这些最常用的。
+    const sync = pane.syncPins = () => {
+        const pins = (S.pins[id] || []).filter(k => !k.endsWith('_api-presets'));   // 选预设那一块每页都在，不用钉
+        const show = pane.dataset.sub === 'fav';
+        for (const b of [...fav.children]) if (!show || !pins.includes(b.dataset.rkKey)) restore(b);
+        for (const b of blocks) if (b.dataset.rkKey && !pins.includes(b.dataset.rkKey)) b.classList.remove('rk-pinned');
+        let found = 0;
         for (const key of pins) {
             const b = pinTarget(key, fav, panel);
             if (!b) continue;
+            found++;
             b.dataset.rkKey = key; b.classList.add('rk-pinned'); blocks.add(b);
-            relocate(b, fav);
+            if (show) relocate(b, fav);
         }
-        favCard.classList.toggle('rk-none', !fav.children.length);
+        favCard.classList.toggle('rk-none', !found);
     };
     // 给每个可钉的块加图钉。面板的内容可能晚到（TauriTavern 把关着的面板内容摘走，打开后才放回；
     // 酒馆也会重画扩展设置之类的列表），所以这一步可以反复执行，面板显示期间内容一变就补一次。
@@ -453,6 +471,7 @@ function buildPane(id) {
         if (prune) for (const b of blocks) if (!panel.contains(b) && !fav.contains(b)) blocks.delete(b);
         for (const b of panel.querySelectorAll('.range-block, label.checkbox_label')) {
             if (b.closest('.range-block') !== b && b.closest('.range-block')) continue;
+            if (b.closest('[id$="prompt_manager"]')) continue;   // 提示词列表不是"选项"
             if (b.querySelector(':scope > .rk-pin')) { blocks.add(b); continue; }
             const key = blockKey(b);
             if (!key) continue;
@@ -473,8 +492,31 @@ function buildPane(id) {
     const watcher = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => decorate(true), 60); });
     pane.watch = on => { watcher.disconnect(); clearTimeout(timer); if (on) { decorate(); watcher.observe(panel, { childList: true, subtree: true }); } };
     decorate();
-    all.open = S.allOpen[id] ?? !fav.children.length;
     return pane;
+}
+
+// 接口连接页顶上的状态卡：连没连上、连的是什么、连接和测试按钮。
+// 状态文字和按钮都取自酒馆当前显示的那一种接口（它们各有一套），点击也是转给酒馆自己的按钮。
+function apiStatus(pane, panel) {
+    const dot = h('i.rk-dot2'), text = h('b', '…'), sub = h('small');
+    const connect = h('button.rk-btn.primary', { type: 'button', onclick: () => active()?.querySelector('.api_button')?.click() }, '连接');
+    const test = h('button.rk-btn', { type: 'button', onclick: () => panel.querySelector('#test_api_button')?.click() }, '发一条测试消息');
+    pane.append(h('div.rk-status', dot, h('span.rk-grow', text, sub), test, connect));
+    const active = () => [...panel.querySelectorAll('#kobold_horde, #kobold_api, #novel_api, #textgenerationwebui_api, #openai_api')].find(n => n.style.display !== 'none');
+    const sync = () => {
+        const block = active();
+        const raw = block?.querySelector('.online_status_text')?.textContent.trim() || '';
+        const ok = !!block?.querySelector('.online_status_indicator.success');
+        dot.classList.toggle('on', ok);
+        text.textContent = ok ? '已连接' : '未连接';
+        const api = panel.querySelector('#main_api'), src = panel.querySelector('#chat_completion_source');
+        const pick = n => n?.selectedOptions?.[0]?.textContent.trim() || '';
+        sub.textContent = [pick(api), block?.id === 'openai_api' ? pick(src) : '', raw && !/^(no connection|未连接)/i.test(raw) ? raw : ''].filter(Boolean).join(' · ');
+        connect.hidden = !block?.querySelector('.api_button');
+        test.hidden = block?.id !== 'openai_api';
+    };
+    let timer;
+    pane.watch = on => { clearInterval(timer); if (on) { sync(); timer = setInterval(sync, 1000); } };
 }
 
 function lookPane(kind) {
@@ -596,7 +638,26 @@ function buildProfile(panel) {
     const setTab = k => { form.dataset.rkTab = k; for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === k); };
     tabs.append(...[['desc', '描述'], ['first', '开场白'], ['notes', '创作者备注']].map(([k, t]) => h('button', { type: 'button', data: { k }, onclick: () => setTab(k) }, t)));
     (form.querySelector('#spoiler_free_desc') || form.lastChild).before(tabs);
-    extras.push(name, tabs, { remove: () => { delete form.dataset.rkTab; } });
+    // "角色世界书"：原版是打开世界书抽屉并选中这本书。新界面里没有抽屉，所以先切到世界书页（这样酒馆不会再去开它自己的抽屉），
+    // 再确保选中的是这本书（TauriTavern 里面板内容是晚一点才接回来的，所以等它出现）。角色没绑定世界书时酒馆弹的是选择窗口，不管它。
+    const toWorld = e => {
+        const btn = e.target.closest?.('#world_button');
+        if (!btn || e.shiftKey || e.altKey || !btn.classList.contains('world_set')) return;
+        const c = ctx(), book = c.characters?.[c.characterId]?.data?.extensions?.world;
+        if (!book) return;
+        tab.world = 'WorldInfo'; go('world');
+        let tries = 0;
+        const pick = () => {
+            if (!root) return;
+            const sel = document.getElementById('world_editor_select');
+            const opt = sel && [...sel.options].find(o => o.textContent.trim() === book);
+            if (opt) { if (!opt.selected) { sel.value = opt.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } return; }
+            if (++tries < 20) setTimeout(pick, 150);
+        };
+        setTimeout(pick, 150);
+    };
+    panel.addEventListener('click', toWorld, true);
+    extras.push(name, tabs, { remove: () => { delete form.dataset.rkTab; panel.removeEventListener('click', toWorld, true); } });
     setTab('desc');
 }
 function closeChar() {
@@ -690,6 +751,7 @@ export function mount() {
     const on = (type, fn) => { if (!type) return; c.eventSource.on(type, fn); listeners.push([type, fn]); };
     on(T.CHAT_CHANGED, onChatChanged);
     for (const t of [T.CHARACTER_EDITED, T.CHARACTER_DELETED, T.CHARACTER_DUPLICATED, T.CHARACTER_RENAMED, T.CHARACTER_PAGE_LOADED, T.GROUP_UPDATED]) on(t, () => render());
+    on(T.MAIN_API_CHANGED, () => panes['left-nav-panel']?.refreshSub?.());
     for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_DELETED]) on(t, () => { if (page === 'chat') renderHead(); });
     for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.CHARACTER_DELETED, T.CHAT_DELETED, T.GROUP_CHAT_DELETED]) on(t, loadRecentsSoon);
 }
@@ -730,7 +792,7 @@ export function toggle() { if (S) setEnabled(!root); }
 
 export function start() {
     const stored = ctx().extensionSettings[KEY] || {};
-    S = { ...structuredClone(DEFAULTS), ...stored, colors: { ...(stored.colors || {}) }, pins: { ...DEFAULTS.pins, ...(stored.pins || {}) }, allOpen: { ...(stored.allOpen || {}) } };
+    S = { ...structuredClone(DEFAULTS), ...stored, colors: { ...(stored.colors || {}) }, pins: { ...DEFAULTS.pins, ...(stored.pins || {}) }, allOpen: { ...(stored.allOpen || {}) }, sub: { ...(stored.sub || {}) } };
     // 旧版本存下来的设置：聊天背景以前默认不显示，很容易让人以为背景丢了，升级时改成显示一次
     const from = stored.v || 1;
     if (from < 2) S.background = true;
