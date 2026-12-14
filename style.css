@@ -1067,13 +1067,11 @@ html.rk #select_chat_popup .select_chat_block .PastChat_cross:hover { color: #d6
 html.rk #select_chat_popup .select_chat_block .renameChatButton { margin: 0 -6px 0 0; }
 html.rk #select_chat_popup .select_chat_info { grid-area: info; display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 !important; margin: 0; font-size: 11.5px; color: var(--rk-mut); }
 html.rk #select_chat_popup .select_chat_info small { font-size: 11.5px; color: var(--rk-mut); white-space: nowrap; }
-html.rk #select_chat_popup .select_chat_info small:not(:empty) + small:not(:empty)::before { content: '·'; margin: 0 6px; color: var(--rk-faint); }
+html.rk #select_chat_popup .select_chat_info small:not(:empty) + small:not(:empty) { margin-left: .35em; }
 html.rk #select_chat_popup .select_chat_block_mes { grid-area: mes; margin: 3px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--rk-mut); text-align: left; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre] { font-size: 0; line-height: 0; display: block; }
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { content: attr(data-rk-pre); font-size: 12.5px; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre=""]::before { content: '（没有可预览的文字）'; color: var(--rk-faint); }
-html.rk #select_chat_popup .select_chat_info[data-rk-info] > * { display: none !important; }
-html.rk #select_chat_popup .select_chat_info[data-rk-info]::before { content: attr(data-rk-info); white-space: nowrap; }
 html.rk #select_chat_popup hr { display: none; }
 /* 文件名换成"什么时候开始 · 导入 · 分支"这种给人看的写法（原文还在，只是不显示） */
 html.rk #select_chat_popup .select_chat_block_filename[data-rk-name] { font-size: 0; }
@@ -1094,7 +1092,6 @@ html.rk #select_chat_popup [name="selectChatPopupHeader"] .notes-link { display:
     html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: .7; width: 24px; height: 22px; line-height: 22px; font-size: 11px; }
     html.rk #select_chat_popup .select_chat_actions { gap: 0 !important; }
     html.rk #select_chat_popup .select_chat_info, html.rk #select_chat_popup .select_chat_info small { font-size: 11px; line-height: 17px; flex-wrap: nowrap; }
-    html.rk #select_chat_popup .select_chat_info[data-rk-info]::before { content: attr(data-rk-info-s); }
     html.rk #select_chat_popup .select_chat_block_mes, html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre] { margin: 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { display: block; font-size: 11.5px; line-height: 17px; color: var(--rk-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]:not([data-rk-pre=""])::before { content: '· ' attr(data-rk-pre); }

@@ -624,14 +624,6 @@ function watchChatList() {
     const clean = t => t.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\/?[a-zA-Z_][^<>]{0,200}>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s*\|\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s.…·]+/, '').trim();
     const run = () => {
         for (const m of list.querySelectorAll('.select_chat_block_mes')) { const t = cleanPreview(clean(m.textContent || '').replace(/ · /g, ' | ')); if (m.dataset.rkPre !== t) m.dataset.rkPre = t; }
-        // 时间·大小·条数那一行：酒馆写的是 "Oct 26, 2026 8:22 PM (1.8 MB, 43 💬)"，换成 "10月26日 · 43 条 · 1.8 MB"；手机上只留前两项，和预览挤在同一行
-        const shortDate = t => { const m = t.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/); const d = m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date(t); if (!t.trim() || isNaN(d)) return t.trim(); return `${d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()}年`}${d.getMonth() + 1}月${d.getDate()}日`; };
-        for (const info of list.querySelectorAll('.select_chat_info')) {
-            const txt = sel => (info.querySelector(sel)?.textContent || '').trim();
-            const num = (txt('.chat_messages_num').match(/\d[\d,]*/) || [])[0], size = txt('.chat_file_size').replace(/[(),，]/g, '').trim();
-            const short = [shortDate(txt('.chat_messages_date')), num && `${num} 条`].filter(Boolean).join(' · '), full = [short, size].filter(Boolean).join(' · ');
-            if (full && info.dataset.rkInfo !== full) { info.dataset.rkInfo = full; info.dataset.rkInfoS = short; }
-        }
         const who = ctx().name2 || '';
         for (const n of list.querySelectorAll('.select_chat_block_filename')) { const l = chatLabel({ chat: (n.textContent || '').replace(/\.jsonl$/, ''), name: who }); const t = [l.title, l.started && `${l.started} 开始`, ...l.tags].filter(Boolean).join(' · ') || '未命名'; if (n.dataset.rkName !== t) n.dataset.rkName = t; }
     };
@@ -1139,7 +1131,6 @@ export function unmount() {
     chatsWatch?.disconnect(); chatsWatch = null; closeRowPop(); gridRO?.disconnect(); gridRO = null;
     document.querySelectorAll('[data-rk-pre]').forEach(n => { delete n.dataset.rkPre; });
     document.querySelectorAll('[data-rk-name]').forEach(n => { delete n.dataset.rkName; });
-    document.querySelectorAll('[data-rk-info]').forEach(n => { delete n.dataset.rkInfo; delete n.dataset.rkInfoS; });
     for (const n of extras.splice(0)) n.remove();
     for (const p of Object.values(panes)) p.watch?.(false);
     for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
