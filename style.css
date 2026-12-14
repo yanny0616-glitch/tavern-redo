@@ -917,6 +917,16 @@ html.rk #select_chat_popup hr { display: none; }
     #rk-work #user_avatar_block .avatar, #rk-work #user_avatar_block .avatar img { width: 48px !important; height: 48px !important; }
 }
 
+/* ---------- 酒馆主题带进来的渐变 ----------
+   用户自己的酒馆主题常给折叠框标题、小标题加渐变底色（那是配它自己面板的）。放到新界面的卡片上很突兀，
+   所以在新界面的页面里统一去掉渐变和它附带的阴影，只留文字。聊天区不受影响，主题在那里照常生效。 */
+html.rk #rk-shell :is(.drawer-content, .rk-char-body) :is(.inline-drawer-header, .inline-drawer-toggle, .standoutHeader, summary, h3, h4, h5, [class*="header"], [class*="Header"], [class*="-title"], [class*="_title"]),
+html.rk #rk-shell :is(.drawer-content, .rk-char-body) :is(.inline-drawer-header, .inline-drawer-toggle, .standoutHeader, summary, h3, h4, h5)::before,
+html.rk #rk-shell :is(.drawer-content, .rk-char-body) :is(.inline-drawer-header, .inline-drawer-toggle, .standoutHeader, summary, h3, h4, h5)::after { background-image: none !important; }
+html.rk #rk-shell :is(.drawer-content, .rk-char-body) :is(.inline-drawer-header, .inline-drawer-toggle, summary) { background-color: transparent !important; box-shadow: none !important; border-image: none !important; text-shadow: none !important; border-top: 0 !important; border-left: 0 !important; border-right: 0 !important; border-radius: 0 !important; outline: 0 !important; }
+html.rk #rk-shell .drawer-content .inline-drawer:not([data-rk-cur]) > :is(.inline-drawer-header, .inline-drawer-toggle) { border-bottom: 0 !important; }
+html.rk #rk-shell :is(.drawer-content, .rk-char-body) .inline-drawer { background-image: none !important; }
+
 /* ================= 7. 原生聊天区 ================= */
 html.rk #sheld { position: fixed; left: var(--rk-lx); right: var(--rk-rx); top: var(--rk-ty); bottom: var(--rk-by); width: auto; height: auto; max-height: none; margin: 0; z-index: 36; border-radius: 0 0 14px 14px; overflow: hidden; }
 html.rk:not([data-rk-page="chat"]) #sheld { visibility: hidden; pointer-events: none; }
