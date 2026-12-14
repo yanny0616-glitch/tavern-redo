@@ -20,17 +20,17 @@ html.rk[data-rk-theme="graphite"] {
     --rk-hover: #212328; --rk-user: #1d1f23; --rk-quote: #edb08d; --rk-em: #8f95a1; --rk-shadow: 0, 0, 0;
 }
 html.rk {
-    --rk-sw: var(--rk-sw-on, 272px); --rk-hh: 52px; --rk-g: 8px; --rk-font: 14.5px; --rk-col: 820px; --rk-zoom: 1; --rk-r: 12px; --rk-work: 860px; --rk-lh: 1.8; --rk-avs: 36px;
+    --rk-sw: var(--rk-sw-on, 272px); --rk-hh: 52px; --rk-g: 8px; --rk-font: var(--rk-font-d, 14.5px); --rk-col: 820px; --rk-zoom: var(--rk-zoom-d, 1); --rk-r: 12px; --rk-work: 860px; --rk-lh: 1.8; --rk-avs: 36px;
     /* 内容"纸面"四边的位置。侧栏收起或放右边时只改这两个值 */
     --rk-left: var(--rk-sw); --rk-right: var(--rk-g);
     /* 酒馆原生的聊天区不在外壳里，不跟着缩放，所以它的位置要乘上缩放比例 */
     --rk-lx: calc(var(--rk-left) * var(--rk-zoom)); --rk-rx: calc(var(--rk-right) * var(--rk-zoom));
     /* 手机的状态栏、底部横条占掉的地方（刘海屏的"安全区"）。酒馆的页面是铺到屏幕最顶上的，不留出来顶栏就会压在时间和电量上。
        --rk-st/--rk-sb 给酒馆原生的元素用；--rk-sti/--rk-sbi 给新界面自己的元素用（它们在整体缩放里，要除回去）。 */
-    --rk-st: var(--rk-safe-top, env(safe-area-inset-top, 0px)); --rk-sb: var(--rk-safe-bottom, env(safe-area-inset-bottom, 0px));
+    --rk-st: var(--rk-safe-top, var(--tt-inset-top, env(safe-area-inset-top, 0px))); --rk-sb: var(--rk-safe-bottom, var(--tt-inset-bottom, env(safe-area-inset-bottom, 0px)));
     --rk-sti: calc(var(--rk-st) / var(--rk-zoom)); --rk-sbi: calc(var(--rk-sb) / var(--rk-zoom));
     /* 横屏时刘海和圆角在左右两侧 */
-    --rk-sl: var(--rk-safe-left, env(safe-area-inset-left, 0px)); --rk-sr: var(--rk-safe-right, env(safe-area-inset-right, 0px));
+    --rk-sl: var(--rk-safe-left, var(--tt-inset-left, env(safe-area-inset-left, 0px))); --rk-sr: var(--rk-safe-right, var(--tt-inset-right, env(safe-area-inset-right, 0px)));
     --rk-sli: calc(var(--rk-sl) / var(--rk-zoom)); --rk-sri: calc(var(--rk-sr) / var(--rk-zoom));
     --rk-ty: calc((var(--rk-g) + var(--rk-hh)) * var(--rk-zoom) + var(--rk-st)); --rk-by: calc(var(--rk-g) * var(--rk-zoom) + var(--rk-sb));
     --rk-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", system-ui, sans-serif;
@@ -156,6 +156,27 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-shell .rk-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--rk-faint); }
 #rk-shell .rk-rowtext { display: block; color: var(--rk-mut); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 #rk-shell .rk-count { flex: none; width: 54px; text-align: right; color: var(--rk-faint); }
+/* 按角色折叠 */
+#rk-home .rk-labelrow { display: flex; align-items: center; gap: 10px; margin: 18px 4px 8px; min-height: 30px; }
+#rk-home .rk-labelrow .rk-label { margin: 0; flex: 1; }
+#rk-home .rk-labelrow .rk-seg button { font-size: 12px; }
+/* "+N 段"放在这一行第二行的右边（时间的正下方），这样有没有它，每行的时间和条数都还是对齐的 */
+#rk-home .rk-grphead { position: relative; min-width: 0; --rk-more-r: 77px; }
+#rk-home .rk-grphead > .rk-rowitem { width: 100%; text-align: left; }
+#rk-home .rk-grphead.rk-hasmore .rk-rowtext { padding-right: 62px; }
+#rk-shell .rk-more { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 6px 0 10px; border-radius: 999px; background: var(--rk-card); color: var(--rk-mut); font-size: 12px; white-space: nowrap; transition: background .12s, color .12s; }
+#rk-shell .rk-more:hover { background: var(--rk-hover); color: var(--rk-fg); }
+#rk-shell .rk-more svg.rk-i { width: 14px; height: 14px; transition: transform .18s; }
+#rk-home .rk-grp.open > .rk-grphead .rk-more { color: var(--rk-fg); }
+#rk-home .rk-grp.open > .rk-grphead .rk-more svg.rk-i { transform: rotate(180deg); }
+#rk-home .rk-grphead > .rk-more { position: absolute; right: var(--rk-more-r); bottom: 7px; height: 22px; padding: 0 4px 0 8px; font-size: 11.5px; }
+#rk-home .rk-grphead-hero { margin-top: 6px; display: flex; justify-content: center; }
+#rk-home .rk-grphead-hero > .rk-more { position: static; height: 28px; padding: 0 6px 0 10px; font-size: 12px; background: transparent; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#rk-home .rk-subrows { display: none; flex-direction: column; gap: 1px; margin: 0 0 6px 29px; padding-left: 18px; border-left: 2px solid var(--rk-line); }
+#rk-home .rk-grp.open > .rk-subrows { display: flex; }
+#rk-home .rk-wrap > .rk-grp > .rk-subrows { margin-left: 18px; }
+#rk-shell .rk-subrow { padding: 7px 10px; text-align: left; }
+#rk-shell .rk-subname { font-size: 13px; color: var(--rk-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* 角色 */
 #rk-home .rk-tools { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
 #rk-home .rk-tools input { flex: 1; min-width: 0; }
@@ -163,7 +184,7 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-home .rk-chips button { padding: 3px 12px; border-radius: 999px; color: var(--rk-mut); font-size: 12px; background: var(--rk-card); transition: background .12s, color .12s; }
 #rk-home .rk-chips button:hover { color: var(--rk-fg); }
 #rk-home .rk-chips button.on { background: var(--rk-fg); color: var(--rk-bg); }
-#rk-home .rk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+#rk-home .rk-grid { display: grid; grid-template-columns: var(--rk-gt, repeat(auto-fill, minmax(260px, 1fr))); gap: 12px; }
 #rk-shell .rk-card { display: flex; gap: 13px; padding: 12px; border-radius: calc(var(--rk-r) + 2px); background: var(--rk-card); transition: background .15s, box-shadow .15s, transform .15s; min-width: 0; }
 #rk-shell .rk-card:hover { background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2), 0 10px 26px rgba(var(--rk-shadow), .1); transform: translateY(-1px); }
 #rk-shell .rk-cover { width: 66px; height: 88px; border-radius: calc(var(--rk-r) - 3px); object-fit: cover; flex: none; background: var(--rk-soft); }
@@ -173,6 +194,20 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-shell .rk-card-foot { display: flex; align-items: center; gap: 4px; overflow: hidden; }
 #rk-shell .rk-card-foot small { color: var(--rk-faint); }
 #rk-shell .rk-card .rk-tag { background: var(--rk-bg); color: var(--rk-mut); }
+/* 一格太窄时：上图下字 */
+#rk-home .rk-tools .rk-cols { flex: none; width: auto; padding: 0 8px; }
+#rk-home .rk-tools .rk-seg button { min-height: 30px; }   /* 和旁边 34px 高的输入框齐平 */
+#rk-home .rk-grid.rk-tile .rk-card { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 12px 8px 10px; }
+#rk-home .rk-grid.rk-tile .rk-cover { width: min(100%, 84px); height: auto; aspect-ratio: 3 / 4; }
+#rk-home .rk-grid.rk-tile .rk-card-body { width: 100%; flex: none; padding: 0; }
+#rk-home .rk-grid.rk-tile .rk-card-body b { font-size: 13px; }
+#rk-home .rk-grid.rk-tile .rk-card-body p { margin: 3px 0 4px; font-size: 11.5px; line-height: 1.5; flex: none; }
+#rk-home .rk-grid.rk-tile .rk-card-foot { justify-content: center; }
+#rk-home .rk-grid.rk-tile .rk-card-foot :is(.rk-tag, .rk-grow) { display: none; }
+#rk-home .rk-grid.rk-tile-s .rk-card { padding: 8px 4px 7px; gap: 5px; }
+#rk-home .rk-grid.rk-tile-s .rk-card-body :is(p, .rk-card-foot) { display: none; }
+#rk-home .rk-grid.rk-tile-s .rk-card-body b { font-size: 12px; }
+#rk-home .rk-grid.rk-tile .rk-card-edit { right: 4px; top: 4px; }
 #rk-shell .rk-star { color: #e0a93b; font-size: 11px; margin-right: 5px; }
 /* 列表视图 */
 #rk-home .rk-grid.rk-view-list { grid-template-columns: 1fr; gap: 2px; margin: 0 -10px; }
@@ -948,7 +983,7 @@ html.rk #chat .mes .name_text { font-size: 13.5px; font-weight: 600; color: var(
 html.rk #chat .mes .timestamp { font-size: 11px; color: var(--rk-faint); }
 html.rk.rk-no-time #chat .mes .timestamp { display: none; }
 html.rk #chat .mes .mes_block { padding: 0; }
-html.rk #chat .mes .mes_text { padding: 2px 0 0; font-size: var(--rk-font); line-height: var(--rk-lh); color: var(--rk-fg); }
+html.rk #chat .mes .mes_text { padding: 2px 0 0; font-size: var(--rk-font) !important;   /* 酒馆主题常自己给正文定字号，"聊天字号"就调不动了 */ line-height: var(--rk-lh); color: var(--rk-fg); }
 html.rk #chat .mes .mes_text p { margin: 0 0 .55em; }
 html.rk #chat .mes .mes_text p:last-child { margin-bottom: 0; }
 html.rk #chat .mes .mes_text em, html.rk #chat .mes .mes_text i { font-style: normal; }
@@ -969,12 +1004,20 @@ html.rk.rk-own-reasoning #chat .mes .mes_reasoning { border: 0; border-top: 1px 
 
 /* ================= 8. 原生输入栏 ================= */
 html.rk #form_sheld { width: auto; margin: 0; padding: 4px max(16px, calc((100% - var(--rk-col)) / 2)) 14px; }
+/* TauriTavern 2.3–2.4 的手机样式用 body #sheld + !important 把聊天区的上边钉在"酒馆顶栏高度 + 状态栏"，高度也钉死（它靠这个处理键盘）。
+   新界面把酒馆顶栏高度设成了 0，于是聊天区顶到状态栏下面、压在新界面的顶栏底下。这里只在聊天区自己身上把"顶栏高度"改成新界面顶栏的高度：
+   位置由酒馆自己的规则算出来，键盘弹出时的处理也还是它的。 */
+/* "显示更多消息"：和新界面的小按钮一个样子 */
+html.rk #show_more_messages { margin: 6px auto 10px; padding: 5px 14px; border-radius: 999px; outline: 0; background: var(--rk-card); color: var(--rk-mut); font-size: 12.5px; font-weight: 500; box-shadow: 0 0 0 1px var(--rk-line2); }
+html.rk #show_more_messages:hover { color: var(--rk-fg); background: var(--rk-hover); }
+html.rk #sheld { --topBarBlockSize: calc((var(--rk-g) + var(--rk-hh)) * var(--rk-zoom)) !important; }
 html.rk #send_form { border: 1px solid var(--rk-line2); border-radius: calc(var(--rk-r) + 4px); background: var(--rk-bg); box-shadow: 0 1px 2px rgba(var(--rk-shadow), .05), 0 8px 24px rgba(var(--rk-shadow), .08); padding: 4px 6px; min-height: 0; }
 html.rk #send_form:focus-within { border-color: var(--rk-acc); }
 html.rk #send_textarea { font-size: var(--rk-font); line-height: 1.6; padding: 8px 6px; color: var(--rk-fg); background: transparent; border: 0; outline: 0; }
 html.rk #send_textarea::placeholder { color: var(--rk-faint); }
 html.rk #leftSendForm, html.rk #rightSendForm { gap: 2px; align-items: center; flex-direction: row; flex-wrap: nowrap; }
-html.rk #leftSendForm > div, html.rk #rightSendForm > div { font-size: 15px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--rk-mut); opacity: 1; filter: none; padding: 0; }
+/* 这里不设 display：停止生成、脚本暂停这些按钮平时是酒馆用样式表藏起来的，一设就会一直显示出来。酒馆自己给的就是 flex，居中用下面两项 */
+html.rk #leftSendForm > div, html.rk #rightSendForm > div { font-size: 15px; width: 32px; height: 32px; flex: none; align-items: center; justify-content: center; border-radius: 9px; color: var(--rk-mut); opacity: 1; filter: none; padding: 0; }
 html.rk #leftSendForm > div:hover, html.rk #rightSendForm > div:hover { background: var(--rk-hover); color: var(--rk-fg); }
 html.rk #rightSendForm > #send_but { background: var(--rk-acc); color: var(--rk-acc-fg); }
 html.rk #rightSendForm > div[style*="display: none"], html.rk #leftSendForm > div[style*="display: none"], html.rk #rightSendForm > .displayNone { display: none; }
@@ -1108,6 +1151,13 @@ html.rk .zoomed_avatar .dragClose { display: flex !important; align-items: cente
 
 /* ================= 11. 只看正文 ================= */
 html.rk.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: var(--rk-sli); --rk-right: var(--rk-sri); }   /* 两个类：要压过手机那段里对 --rk-hh 的设置 */
+/* 只看正文是真正的全屏：背景图和正文一直铺到屏幕最上面和最下面（包括状态栏、底部横条那两条），只给第一条和最后一条消息留出位置，不留一条顶栏颜色的边 */
+html.rk.rk-immersive { --rk-ty: 0px; --rk-by: 0px; }
+html.rk.rk-immersive body #sheld { top: 0 !important; height: var(--tt-base-viewport-height, var(--doc-height, 100dvh)) !important; min-height: 0 !important; max-height: none !important; }
+html.rk.rk-immersive.rk-bg[data-rk-page="chat"] :is(#bg1, #bg_custom) { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; }
+html.rk.rk-immersive #chat { padding-top: calc(10px + var(--rk-st)); }
+html.rk.rk-immersive:not(.rk-immersive-input) #chat { padding-bottom: calc(10px + var(--rk-sb)); }
+html.rk.rk-immersive.rk-immersive-input body #form_sheld { padding-bottom: calc(8px + var(--rk-sb)) !important; }
 html.rk-immersive #rk-sheet, html.rk-immersive #sheld { border-radius: 0; box-shadow: none; }
 html.rk-immersive #rk-side, html.rk-immersive #rk-head { display: none; }
 html.rk-immersive:not(.rk-immersive-input) #form_sheld { display: none; }
@@ -1120,7 +1170,7 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
 
 /* ================= 12. 手机和窄屏 ================= */
 @media (max-width: 900px) {
-    html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: var(--rk-sli); --rk-right: var(--rk-sri); }
+    html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: var(--rk-sli); --rk-right: var(--rk-sri); --rk-font: var(--rk-font-m, 13px); --rk-zoom: var(--rk-zoom-m, .9); }   /* 字号和界面大小：手机单独一份 */
     #rk-sheet { left: 0; right: 0; }   /* 底色铺满，内容让开刘海 */
     /* 酒馆自己的手机样式用 !important 把聊天区钉成整屏宽、贴左边；横屏要让开刘海，只能同样用 !important 压回去 */
     html.rk #sheld { left: var(--rk-lx) !important; right: var(--rk-rx) !important; width: auto !important; max-width: none !important; }
@@ -1139,10 +1189,11 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
     #rk-head { padding: 0 8px 0 10px; gap: 6px; }
     #rk-char { width: 100vw; }
     .rk-wrap { padding: 14px 14px 30px; }
-    #rk-home .rk-grid { grid-template-columns: 1fr; gap: 8px; }
+    #rk-home .rk-grid { grid-template-columns: var(--rk-gt-m, 1fr); gap: 8px; }
     #rk-home .rk-grid.rk-view-list { gap: 0; }
     #rk-shell .rk-count { display: none; }
     #rk-shell .rk-rowitem { padding: 9px 6px; gap: 10px; }
+    #rk-home .rk-grphead { --rk-more-r: 6px; }
     #rk-home .rk-view-list .rk-card-body { flex-direction: column; align-items: stretch; gap: 0; }
     #rk-home .rk-view-list .rk-card-body b { width: auto; }
     #rk-home .rk-view-list .rk-card-foot { display: none; }
@@ -1156,6 +1207,7 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
     html.rk #chat .mes { padding: 8px; }
     html.rk #chat .mes .mes_buttons { opacity: 1; }
     html.rk #form_sheld { padding: 2px 8px 8px; }
+    html.rk body #form_sheld { padding-left: 8px !important; padding-right: 8px !important; }   /* 同上：那两版把左右内边距钉成安全区，横屏时会和聊天区自己的让位叠成两份 */
     html.rk[data-rk-msg="bubble"] #chat .mes { max-width: 92%; }
 }
 

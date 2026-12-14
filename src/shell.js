@@ -9,7 +9,8 @@ const KEY = 'tavernRedo';
 const DEFAULTS = {
     enabled: true,
     theme: 'mist',        // mist 雾蓝 | paper 暖白 | graphite 石墨
-    font: 14.5,           // 聊天字号 px
+    font: 14.5,           // 聊天字号 px（电脑）
+    fontM: 13,            // 聊天字号 px（手机）：手机和电脑分开记，屏幕小，合适的字号不一样
     col: 820,             // 聊天栏宽度 px
     msg: 'flat',          // flat 平铺 | bubble 气泡
     avatar: 'round',      // round | square | none
@@ -23,7 +24,8 @@ const DEFAULTS = {
     sort: 'recent',
     start: 'recent',      // 进入酒馆时：recent 最近聊天 | last 直接回到上次聊天 | home 角色
     colors: {},           // 自己改过的颜色，键见 COLORS；空表示用所选风格的默认色
-    zoom: 100,            // 新界面整体大小 %
+    zoom: 100,            // 新界面整体大小 %（电脑）
+    zoomM: 90,            // 新界面整体大小 %（手机）
     sideW: 272,           // 侧栏宽度 px
     sidePos: 'left',      // 侧栏位置 left | right
     headCompact: false,   // 页头用矮一点的
@@ -44,6 +46,9 @@ const DEFAULTS = {
     wiMode: 'simple',     // 世界书条目：simple 只显示常用项 / full 全部
     cardClick: 'profile', // 点角色卡片：profile 进这个角色最近的聊天，并在旁边打开资料页 / chat 只进聊天
     view: 'card',         // 角色页视图：card 卡片 | list 列表
+    cols: 0,              // 角色卡片每行几个（电脑）：0 自动
+    colsM: 2,             // 角色卡片每行几个（手机）
+    recentGroup: true,    // 最近聊天页按角色折叠：每个角色只显示最新的一段，其余收起
     // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
     pins: {
         'left-nav-panel': ['openai_api-presets', 'temp_openai', 'openai_max_tokens', 'openai_max_context', 'stream_toggle'],
@@ -103,7 +108,7 @@ const ICONS = {
     'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
     'fa-book-atlas': 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6', 'fa-sliders': 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
     'fa-gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
-    'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+    'fa-chevron-down': 'M6 9l6 6 6-6', 'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
     'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
     'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
     'fa-file-import': 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5', 'fa-table-cells-large': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -179,7 +184,7 @@ function applyLook() {
     const flags = { 'rk-compact': S.compact, 'rk-no-time': !S.showTime, 'rk-show-id': S.showId, 'rk-bg': S.background, 'rk-side-off': !S.side, 'rk-side-right': S.sidePos === 'right',
         'rk-head-compact': S.headCompact, 'rk-no-qr': !S.qr, 'rk-plain-quote': !S.quoteColor, 'rk-own-reasoning': S.reasoning === 'new' || (S.reasoning === 'auto' && !themeStyles('mes_reasoning')), 'rk-no-anim': !S.anim, 'rk-fast-chat': S.fastChat, 'rk-buttons-always': S.msgButtons === 'always' };
     for (const [cls, on] of Object.entries(flags)) el.classList.toggle(cls, !!on);
-    const vars = { '--rk-font': S.font + 'px', '--rk-col': S.col + 'px', '--rk-zoom': S.zoom / 100, '--rk-sw-on': S.sideW + 'px', '--rk-r': S.radius + 'px', '--rk-work': S.workW + 'px', '--rk-lh': S.lh, '--rk-avs': S.avatarSize + 'px' };
+    const vars = { '--rk-font-d': S.font + 'px', '--rk-font-m': S.fontM + 'px', '--rk-col': S.col + 'px', '--rk-zoom-d': S.zoom / 100, '--rk-zoom-m': S.zoomM / 100, '--rk-sw-on': S.sideW + 'px', '--rk-r': S.radius + 'px', '--rk-work': S.workW + 'px', '--rk-lh': S.lh, '--rk-avs': S.avatarSize + 'px' };
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
     // 自己改过的颜色盖在所选风格上面
     for (const [key] of COLORS) { if (S.colors[key]) el.style.setProperty(`--rk-${key}`, S.colors[key]); else el.style.removeProperty(`--rk-${key}`); }
@@ -207,7 +212,7 @@ const loadRecentsSoon = () => { clearTimeout(recentTimer); recentTimer = setTime
 async function loadRecents() {
     const c = ctx();
     try {
-        const res = await fetch('/api/chats/recent', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ max: 40, pinned: [] }), cache: 'no-cache' });
+        const res = await fetch('/api/chats/recent', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ max: 100, pinned: [] }), cache: 'no-cache' });
         const data = res.ok ? await res.json() : [];
         const when = ts => { const m = c.timestampToMoment?.(ts); const v = m?.valueOf?.(); return Number.isFinite(v) ? v : (Date.parse(ts) || 0); };
         recents = (Array.isArray(data) ? data : []).map(r => {
@@ -341,6 +346,19 @@ function renderHome() {
     let timer;
     const search = h('input.rk-input', { type: 'search', placeholder: `搜索 ${all.length} 个角色`, value: filter.q, oninput: e => { filter.q = e.target.value; clearTimeout(timer); timer = setTimeout(renderGrid, 120); } });
     const grid = h('div.rk-grid', { class: `rk-grid rk-view-${S.view}` });
+    // 每行几个：电脑和手机各记一个（手机屏幕窄，合适的数不一样）
+    grid.style.setProperty('--rk-gt', S.cols ? `repeat(${S.cols}, minmax(0, 1fr))` : 'repeat(auto-fill, minmax(260px, 1fr))');
+    grid.style.setProperty('--rk-gt-m', `repeat(${S.colsM || 1}, minmax(0, 1fr))`);
+    const colKey = () => (window.matchMedia('(max-width: 900px)').matches ? 'colsM' : 'cols');
+    const colSel = S.view !== 'card' ? null : h('select.rk-input.rk-cols', { title: '卡片每行几个', onchange: e => { S[colKey()] = Number(e.target.value); save(); renderHome(); } },
+        (colKey() === 'colsM' ? [1, 2, 3, 4] : [0, 2, 3, 4, 5, 6, 8]).map(n => h('option', { value: n, selected: S[colKey()] === n }, n ? `每行 ${n} 个` : '每行自动')));
+    // 一格窄到放不下"左图右字"时，卡片改成上图下字；再窄就只留图和名字
+    gridRO?.disconnect();
+    gridRO = new ResizeObserver(() => {
+        const w = S.view === 'card' ? parseFloat(getComputedStyle(grid).gridTemplateColumns) : NaN;
+        grid.classList.toggle('rk-tile', w < 215); grid.classList.toggle('rk-tile-s', w < 132);
+    });
+    gridRO.observe(grid);
     const viewBtn = (v, ic, title) => h('button', { type: 'button', title, class: S.view === v ? 'on' : '', onclick: () => { S.view = v; save(); renderHome(); } }, icon(ic));
     // 点卡片：默认进聊天并在旁边打开这个角色的资料页（和原版酒馆点角色一样）；设置里可以改成只进聊天，那时卡片上有个铅笔进资料页
     const pick = c => (S.cardClick === 'chat' ? open(c) : editChar(c));
@@ -371,7 +389,7 @@ function renderHome() {
     home.replaceChildren(h('div.rk-wrap',
         h('div.rk-tools', search, h('select.rk-input', { onchange: e => { S.sort = e.target.value; save(); renderHome(); } },
             h('option', { value: 'recent', selected: S.sort === 'recent' }, '最近聊天'), h('option', { value: 'name', selected: S.sort === 'name' }, '按名称')),
-            h('div.rk-seg', viewBtn('card', 'fa-table-cells-large', '卡片视图'), viewBtn('list', 'fa-list', '列表视图'))),
+            colSel, h('div.rk-seg', viewBtn('card', 'fa-table-cells-large', '卡片视图'), viewBtn('list', 'fa-list', '列表视图'))),
         h('div.rk-chips', chip('全部', null), chip('★ 收藏', '★'), tags.map(t => chip(t, t))),
         grid));
     home.scrollTop = 0;
@@ -389,14 +407,35 @@ function renderRecent() {
         avatarEl(r, 'rk-av'),
         h('span.rk-grow', h('span.rk-rowtop', h('b', r.name), h('small.rk-file', r.chat), h('span.rk-grow'), h('small', ago(r.last))), h('span.rk-rowtext', r.text || '（空）')),
         h('small.rk-count', `${r.count} 条`));
+    // 按角色折叠：同一个角色（或群聊）的聊天归成一组，只露出最新的一段，其余点一下展开
+    const keyOf = r => `${r.kind}:${r.id}`;
+    const groups = new Map();
+    for (const r of list) { if (!groups.has(keyOf(r))) groups.set(keyOf(r), []); groups.get(keyOf(r)).push(r); }
+    const shortName = r => (r.chat.startsWith(`${r.name} - `) ? r.chat.slice(r.name.length + 3) : r.chat);
+    const subOf = r => h('button.rk-rowitem.rk-subrow', { onclick: () => openChat(r) },
+        h('span.rk-grow', h('span.rk-rowtop', h('span.rk-subname', shortName(r)), h('span.rk-grow'), h('small', ago(r.last))), h('span.rk-rowtext', r.text || '（空）')),
+        h('small.rk-count', `${r.count} 条`));
+    const groupOf = (items, head, label) => {
+        const [latest, ...older] = items, k = keyOf(latest);
+        const wrap = h('div.rk-grp', { class: `rk-grp${openGroups.has(k) ? ' open' : ''}` });
+        const more = older.length ? h('button.rk-more', { type: 'button', title: `${latest.name} 还有 ${older.length} 段更早的聊天`, 'aria-expanded': String(openGroups.has(k)),
+            onclick: () => { const on = wrap.classList.toggle('open'); if (on) openGroups.add(k); else openGroups.delete(k); more.setAttribute('aria-expanded', String(on)); } }, label(older.length), icon('fa-chevron-down')) : null;
+        wrap.append(...[head(latest, more), older.length ? h('div.rk-subrows', older.map(subOf)) : null].filter(Boolean));
+        return wrap;
+    };
+    const grouped = S.recentGroup !== false;
+    const [firstGroup, ...restGroups] = [...groups.values()];
+    const modeBtn = (on, text) => h('button', { type: 'button', class: grouped === on ? 'on' : '', onclick: () => { S.recentGroup = on; save(); renderRecent(); } }, text);
+    const others = grouped ? restGroups.map(g => groupOf(g, (r, more) => h(more ? 'div.rk-grphead.rk-hasmore' : 'div.rk-grphead', rowOf(r), more), n => `+${n} 段`)) : rest.map(rowOf);
     home.replaceChildren(h('div.rk-wrap.narrow',
         h('h2', `${hello}，${ctx().name1 || '你好'}`),
         h('p.rk-sub', first ? '接着上次的聊，或者从下面挑一段。' : recents ? '还没有聊天记录。' : '正在读取最近聊天…'),
         first && h('button.rk-hero', { onclick: () => openChat(first) }, avatarEl(first, 'rk-av'),
             h('span.rk-grow', h('span.rk-rowtop', h('b', first.name), h('small.rk-file', first.chat), h('span.rk-grow'), h('small', `${ago(first.last)} · ${first.count} 条`)), h('p', first.text || '（空）')),
             h('span.rk-go', '继续', icon('fa-arrow-right'))),
-        rest.length ? h('div.rk-label', '更早') : null,
-        rest.length ? h('div.rk-rows', rest.map(rowOf)) : null,
+        grouped && firstGroup?.length > 1 ? groupOf(firstGroup, (r, more) => h('div.rk-grphead.rk-grphead-hero', more), n => `${first.name} 还有 ${n} 段更早的聊天`) : null,
+        list.length > 1 ? h('div.rk-labelrow', h('span.rk-label', others.length ? (grouped ? '其他角色' : '更早') : ''), h('div.rk-seg', modeBtn(true, '按角色'), modeBtn(false, '按时间'))) : null,
+        others.length ? h('div.rk-rows', others) : null,
         !first && recents ? h('div.rk-empty', h('button.rk-btn.primary', { onclick: () => go('home') }, '去选一个角色')) : null));
 }
 
@@ -406,7 +445,8 @@ const blockKey = b => b.id || b.querySelector('input[id], select[id], textarea[i
 // 面板刚搬进来时还没挂到页面上，所以在面板和"常用"区里找，不能用 document.getElementById
 // 聊天记录弹窗里每条的预览是最后一条消息的原文，常常夹着一堆 <status>、<details> 之类的标签和注释，看不出在聊什么。
 // 这里只改"显示出来的字"：算一份去掉标签的放在属性上，由样式显示；酒馆自己的内容不动。
-let chatsWatch = null;
+let chatsWatch = null, gridRO = null;
+const openGroups = new Set();   // 最近聊天页里展开着的角色（只在这次打开期间记着）
 function watchChatList() {
     const list = document.getElementById('select_chat_div');
     if (!list) return;
@@ -635,6 +675,9 @@ function lookPane(kind) {
     const range = (key, min, max, step, unit = '') => { const out = h('output', S[key] + unit); return h('span.rk-range', h('input', { type: 'range', min, max, step, value: S[key], oninput: e => { S[key] = Number(e.target.value); out.textContent = S[key] + unit; applyLook(); }, onchange: save }), out); };
     const sw = key => h('input.rk-switch', { type: 'checkbox', checked: S[key], onchange: e => { S[key] = e.target.checked; save(); rerender(); } });
     const box = (title, ...rows) => h('div.rk-box', h('h4', title), ...rows);
+    // 大小类的设置手机和电脑分开记：这里改的是当前这台设备的
+    const phone = window.matchMedia('(max-width: 900px)').matches;
+    const deviceNote = phone ? '手机和电脑分开记，这里调的是手机上的' : '手机和电脑分开记，这里调的是电脑上的';
 
     if (kind === 'look') {
         const live = getComputedStyle(document.documentElement);
@@ -650,7 +693,7 @@ function lookPane(kind) {
     }
     if (kind === 'layout') {
         return h('div.rk-look',
-            box('整体', row('界面大小', '侧栏、页头、设置页整体放大或缩小；聊天正文的字号在"聊天显示"里调', range('zoom', 80, 130, 5, '%')),
+            box('整体', row('界面大小', `侧栏、页头、设置页整体放大或缩小；聊天正文的字号在"聊天显示"里调。${deviceNote}`, range(phone ? 'zoomM' : 'zoom', 70, 130, 5, '%')),
                 row('页头高度', null, seg('headCompact', [[false, '标准'], [true, '矮']]))),
             box('侧栏', row('位置', '手机上始终从左边滑出', seg('sidePos', [['left', '左边'], ['right', '右边']])),
                 row('宽度', null, range('sideW', 200, 400, 4, 'px')),
@@ -665,7 +708,7 @@ function lookPane(kind) {
     if (kind === 'chatlook') {
         return h('div.rk-look',
             box('消息', row('消息样式', '平铺像文档，气泡像聊天软件', seg('msg', [['flat', '平铺'], ['bubble', '气泡']])),
-                row('字号', null, range('font', 12, 22, 0.5, 'px')),
+                row('字号', deviceNote, range(phone ? 'fontM' : 'font', 10, 22, 0.5, 'px')),
                 row('行距', null, range('lh', 1.4, 2.4, 0.05)),
                 row('紧凑排列', '减小消息之间的间距', sw('compact')),
                 row('思维链样式', themeStyles('mes_reasoning') ? '检测到你的酒馆主题里写了思维链样式，"自动"会用主题的' : '"自动"：酒馆主题里写了思维链样式就用主题的，否则用新界面的', seg('reasoning', [['auto', '自动'], ['new', '新界面'], ['theme', '酒馆主题']])),
@@ -680,7 +723,10 @@ function lookPane(kind) {
     }
     return h('div.rk-look',
         box('启动', row('进入酒馆时显示', '"上次聊天"会直接打开最近的那一次聊天', seg('start', [['recent', '最近聊天'], ['last', '上次聊天'], ['home', '角色']])),
+            row('最近聊天页', '"按角色折叠"：每个角色只显示最新的一段，其余点一下展开', seg('recentGroup', [[true, '按角色折叠'], [false, '按时间全部列出']])),
             row('角色页默认视图', null, seg('view', [['card', '卡片'], ['list', '列表']])),
+            row('卡片每行几个（电脑）', '自动：按宽度能放几个放几个', seg('cols', [[0, '自动'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']])),
+            row('卡片每行几个（手机）', '3 个以上时卡片只显示图和名字', seg('colsM', [[1, '1'], [2, '2'], [3, '3'], [4, '4']])),
             row('点角色时', '都会进这个角色最近的聊天。"连资料一起"：同时在旁边打开资料页，右上角可以关；"只进聊天"：资料页从卡片上的铅笔或聊天页头进', seg('cardClick', [['profile', '连资料一起'], ['chat', '只进聊天']])),
             row('角色页默认排序', null, seg('sort', [['recent', '最近聊天'], ['name', '按名称']]))),
         box('其他',
@@ -893,7 +939,7 @@ export function unmount() {
     const c = ctx();
     for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
     charWatch?.disconnect(); charWatch = null;
-    chatsWatch?.disconnect(); chatsWatch = null;
+    chatsWatch?.disconnect(); chatsWatch = null; gridRO?.disconnect(); gridRO = null;
     document.querySelectorAll('[data-rk-pre]').forEach(n => { delete n.dataset.rkPre; });
     for (const n of extras.splice(0)) n.remove();
     for (const p of Object.values(panes)) p.watch?.(false);
