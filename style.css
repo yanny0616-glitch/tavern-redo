@@ -1060,7 +1060,7 @@ html.rk #select_chat_popup .select_chat_block_filename_item { opacity: 1; }
 html.rk #select_chat_popup .select_chat_block_filename { grid-area: name; width: auto; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--rk-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.rk #select_chat_popup .select_chat_actions { grid-area: actions; display: flex !important; align-items: center; gap: 2px !important; margin: 0; }
 html.rk #select_chat_popup .renameChatButton { grid-area: rename; }
-html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--rk-faint); opacity: 0; font-size: 12px; cursor: pointer; filter: none; }
+html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { width: 26px; height: 26px; line-height: 26px; text-align: center; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--rk-faint); opacity: 0; font-size: 12px; cursor: pointer; filter: none; }
 html.rk #select_chat_popup .select_chat_block:is(:hover, :focus-within, [highlight]) :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: 1; }
 html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross):hover { background: var(--rk-panel); color: var(--rk-fg); }
 html.rk #select_chat_popup .select_chat_block .PastChat_cross:hover { color: #d6455d; }
@@ -1072,10 +1072,12 @@ html.rk #select_chat_popup .select_chat_block_mes { grid-area: mes; margin: 3px 
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre] { font-size: 0; line-height: 0; display: block; }
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { content: attr(data-rk-pre); font-size: 12.5px; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre=""]::before { content: '（没有可预览的文字）'; color: var(--rk-faint); }
+html.rk #select_chat_popup .select_chat_info[data-rk-info] > * { display: none !important; }
+html.rk #select_chat_popup .select_chat_info[data-rk-info]::before { content: attr(data-rk-info); white-space: nowrap; }
 html.rk #select_chat_popup hr { display: none; }
 /* 文件名换成"什么时候开始 · 导入 · 分支"这种给人看的写法（原文还在，只是不显示） */
 html.rk #select_chat_popup .select_chat_block_filename[data-rk-name] { font-size: 0; }
-html.rk #select_chat_popup .select_chat_block_filename[data-rk-name]::before { content: attr(data-rk-name); font-size: 13px; }
+html.rk #select_chat_popup .select_chat_block_filename[data-rk-name]::before { content: attr(data-rk-name); display: block; font-size: 13px; line-height: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.rk #select_chat_popup [name="selectChatPopupHeader"] .notes-link { display: none; }
 @media (max-width: 900px) {
     html.rk #select_chat_popup { width: calc(100vw - 16px) !important; max-height: 90vh !important; border-radius: 16px !important; }
@@ -1086,11 +1088,17 @@ html.rk #select_chat_popup [name="selectChatPopupHeader"] .notes-link { display:
     html.rk #select_chat_popup [name="selectChatPopupHeader"] .menu_button:not(#newChatFromManageScreenButton) span { display: none; }
     html.rk #select_chat_popup #select_chat_search { height: 32px; margin-top: 2px; }
     html.rk #select_chat_popup #select_chat_div { padding: 6px 8px 10px; gap: 2px; }
-    html.rk #select_chat_popup .select_chat_block { padding: 7px 10px 8px !important; gap: 1px 6px; border-radius: 10px !important; }
-    html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: .75; width: 24px; height: 24px; font-size: 11.5px; }
-    html.rk #select_chat_popup .select_chat_info, html.rk #select_chat_popup .select_chat_info small { font-size: 11px; }
-    html.rk #select_chat_popup .select_chat_block_mes { margin-top: 1px; -webkit-line-clamp: 1; }
-    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { font-size: 12px; line-height: 1.5; -webkit-line-clamp: 1; }
+    /* 每条只占两行：名字 + 操作；日期·条数后面直接跟一行预览 */
+    html.rk #select_chat_popup .select_chat_block { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "name name rename actions" "info mes mes mes"; padding: 5px 6px 6px 10px !important; gap: 0 6px; border-radius: 9px !important; }
+    html.rk #select_chat_popup .select_chat_block_filename[data-rk-name]::before { font-size: 12.5px; line-height: 22px; }
+    html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: .7; width: 24px; height: 22px; line-height: 22px; font-size: 11px; }
+    html.rk #select_chat_popup .select_chat_actions { gap: 0 !important; }
+    html.rk #select_chat_popup .select_chat_info, html.rk #select_chat_popup .select_chat_info small { font-size: 11px; line-height: 17px; flex-wrap: nowrap; }
+    html.rk #select_chat_popup .select_chat_info[data-rk-info]::before { content: attr(data-rk-info-s); }
+    html.rk #select_chat_popup .select_chat_block_mes, html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre] { margin: 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { display: block; font-size: 11.5px; line-height: 17px; color: var(--rk-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]:not([data-rk-pre=""])::before { content: '· ' attr(data-rk-pre); }
+    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre=""]::before { content: ''; }
 }
 
 /* 用户身份：名字单独一行，按钮在下面一行 */
@@ -1121,34 +1129,34 @@ html.rk #rk-shell :is(.drawer-content, .rk-char-body) .inline-drawer { backgroun
 html.rk #sheld { position: fixed; left: var(--rk-lx); right: var(--rk-rx); top: var(--rk-ty); bottom: var(--rk-by); width: auto; height: auto; max-height: none; margin: 0; z-index: 36; border-radius: 0 0 14px 14px; overflow: hidden; }
 html.rk:not([data-rk-page="chat"]) #sheld { visibility: hidden; pointer-events: none; }
 html.rk #chat { max-height: none; border: 0; background: transparent; padding: 16px max(16px, calc((100% - var(--rk-col)) / 2)) 6px; }
-html.rk #chat .mes { padding: 10px 12px; margin: 1px 0; border: 0; border-radius: var(--rk-r); background: transparent; }
-html.rk #chat .mes[is_user="true"] { background: var(--rk-user); }
-html.rk #chat .mes .mesAvatarWrapper { min-width: 0; width: calc(var(--rk-avs) + 4px); padding: 0; margin-right: 10px; }
-html.rk #chat .mes .avatar, html.rk #chat .mes .avatar img { width: var(--rk-avs); height: var(--rk-avs); border-radius: 50%; box-shadow: none; border: 0; }
-html.rk #chat .mes .mesIDDisplay, html.rk #chat .mes .mes_timer, html.rk #chat .mes .tokenCounterDisplay { font-size: 10px; color: var(--rk-faint); opacity: 1; display: none; }
-html.rk.rk-show-id #chat .mes .mesIDDisplay { display: block; }
-html.rk #chat .mes .name_text { font-size: 13.5px; font-weight: 600; color: var(--rk-fg); }
-html.rk #chat .mes .timestamp { font-size: 11px; color: var(--rk-faint); }
-html.rk.rk-no-time #chat .mes .timestamp { display: none; }
-html.rk #chat .mes .mes_block { padding: 0; }
-html.rk #chat .mes .mes_text { padding: 2px 0 0; font-size: var(--rk-font) !important;   /* 酒馆主题常自己给正文定字号，"聊天字号"就调不动了 */ line-height: var(--rk-lh); color: var(--rk-fg); }
-html.rk #chat .mes .mes_text p { margin: 0 0 .55em; }
-html.rk #chat .mes .mes_text p:last-child { margin-bottom: 0; }
-html.rk #chat .mes .mes_text em, html.rk #chat .mes .mes_text i { font-style: normal; }
-html.rk #chat .mes .mes_text blockquote { margin: .5em 0; padding: 6px 12px; border: 0; border-left: 3px solid var(--rk-line2); border-radius: 0 8px 8px 0; background: var(--rk-card); color: var(--rk-mut); }
+html.rk:not(.rk-skin-theme) #chat .mes { padding: 10px 12px; margin: 1px 0; border: 0; border-radius: var(--rk-r); background: transparent; }
+html.rk:not(.rk-skin-theme) #chat .mes[is_user="true"] { background: var(--rk-user); }
+html.rk:not(.rk-skin-theme) #chat .mes .mesAvatarWrapper { min-width: 0; width: calc(var(--rk-avs) + 4px); padding: 0; margin-right: 10px; }
+html.rk:not(.rk-skin-theme) #chat .mes .avatar, html.rk:not(.rk-skin-theme) #chat .mes .avatar img { width: var(--rk-avs); height: var(--rk-avs); border-radius: 50%; box-shadow: none; border: 0; }
+html.rk:not(.rk-skin-theme) #chat .mes .mesIDDisplay, html.rk:not(.rk-skin-theme) #chat .mes .mes_timer, html.rk:not(.rk-skin-theme) #chat .mes .tokenCounterDisplay { font-size: 10px; color: var(--rk-faint); opacity: 1; display: none; }
+html.rk.rk-show-id:not(.rk-skin-theme) #chat .mes .mesIDDisplay { display: block; }
+html.rk:not(.rk-skin-theme) #chat .mes .name_text { font-size: 13.5px; font-weight: 600; color: var(--rk-fg); }
+html.rk:not(.rk-skin-theme) #chat .mes .timestamp { font-size: 11px; color: var(--rk-faint); }
+html.rk.rk-no-time:not(.rk-skin-theme) #chat .mes .timestamp { display: none; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_block { padding: 0; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_text { padding: 2px 0 0; font-size: var(--rk-font) !important;   /* 酒馆主题常自己给正文定字号，"聊天字号"就调不动了 */ line-height: var(--rk-lh); color: var(--rk-fg); }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_text p { margin: 0 0 .55em; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_text p:last-child { margin-bottom: 0; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_text em, html.rk:not(.rk-skin-theme) #chat .mes .mes_text i { font-style: normal; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_text blockquote { margin: .5em 0; padding: 6px 12px; border: 0; border-left: 3px solid var(--rk-line2); border-radius: 0 8px 8px 0; background: var(--rk-card); color: var(--rk-mut); }
 html.rk code { background: var(--rk-soft); border: 0; border-radius: 5px; color: var(--rk-acc); padding: 1px 5px; font-size: .9em; }
 /* 消息上的按钮：平时只留"更多"和"编辑"，其余在点开"更多"后出现（酒馆原生行为），并且只在鼠标移上去或最后一条时显示 */
-html.rk #chat .mes .mes_buttons { opacity: 0; transition: opacity .12s; gap: 2px; }
-html.rk #chat .mes:hover .mes_buttons, html.rk #chat .mes.last_mes .mes_buttons { opacity: 1; }
-html.rk #chat .mes .mes_button { color: var(--rk-faint); font-size: 13px; padding: 3px 5px; border-radius: 6px; opacity: 1; filter: none; }
-html.rk #chat .mes .mes_button:hover { background: var(--rk-card); color: var(--rk-acc); }
-html.rk #chat .mes .swipe_left, html.rk #chat .mes .swipe_right, html.rk #chat .mes .swipes-counter { color: var(--rk-faint); opacity: 1; font-size: 12px; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons { opacity: 0; transition: opacity .12s; gap: 2px; }
+html.rk:not(.rk-skin-theme) #chat .mes:hover .mes_buttons, html.rk:not(.rk-skin-theme) #chat .mes.last_mes .mes_buttons { opacity: 1; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_button { color: var(--rk-faint); font-size: 13px; padding: 3px 5px; border-radius: 6px; opacity: 1; filter: none; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_button:hover { background: var(--rk-card); color: var(--rk-acc); }
+html.rk:not(.rk-skin-theme) #chat .mes .swipe_left, html.rk:not(.rk-skin-theme) #chat .mes .swipe_right, html.rk:not(.rk-skin-theme) #chat .mes .swipes-counter { color: var(--rk-faint); opacity: 1; font-size: 12px; }
 /* 思维链：只有酒馆主题里没写它的样式时才套新界面的（见 shell.js 的 rk-own-reasoning），否则完全不碰 */
-html.rk.rk-own-reasoning #chat .mes .mes_reasoning_details { margin: 4px 0 6px; border: 1px solid var(--rk-line); border-radius: 9px; background: var(--rk-card); padding: 0; }
-html.rk.rk-own-reasoning #chat .mes .mes_reasoning_summary { padding: 4px 8px; }
-html.rk.rk-own-reasoning #chat .mes .mes_reasoning_header { background: transparent; border: 0; padding: 0; font-size: 12px; color: var(--rk-mut); gap: 6px; }
-html.rk.rk-own-reasoning #chat .mes .mes_reasoning_arrow { position: static; font-size: 10px; }
-html.rk.rk-own-reasoning #chat .mes .mes_reasoning { border: 0; border-top: 1px dashed var(--rk-line); margin: 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.7; color: var(--rk-mut); }
+html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning_details { margin: 4px 0 6px; border: 1px solid var(--rk-line); border-radius: 9px; background: var(--rk-card); padding: 0; }
+html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning_summary { padding: 4px 8px; }
+html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning_header { background: transparent; border: 0; padding: 0; font-size: 12px; color: var(--rk-mut); gap: 6px; }
+html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning_arrow { position: static; font-size: 10px; }
+html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning { border: 0; border-top: 1px dashed var(--rk-line); margin: 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.7; color: var(--rk-mut); }
 
 /* ================= 8. 原生输入栏 ================= */
 html.rk #form_sheld { width: auto; margin: 0; padding: 4px max(16px, calc((100% - var(--rk-col)) / 2)) 14px; }
@@ -1209,33 +1217,30 @@ html.rk .character_select, html.rk .group_select { border: 0; border-radius: 10p
 html.rk .character_select:hover, html.rk .group_select:hover { background: var(--rk-hover); }
 html.rk .character_select .avatar, html.rk .character_select .avatar img { width: 38px; height: 38px; border-radius: 50%; border: 0; box-shadow: none; }
 html.rk .tag { border-radius: 999px; border: 0; background: var(--rk-soft); color: var(--rk-acc); font-size: 11px; padding: 1px 8px; box-shadow: none; }
-html.rk #options, html.rk #extensionsMenu { background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: var(--rk-r); box-shadow: 0 10px 30px rgba(var(--rk-shadow), .18); padding: 5px; }
-html.rk #options .options-content > a, html.rk #extensionsMenu .list-group-item { border-radius: 8px; padding: 6px 10px; color: var(--rk-fg); font-size: 13px; border: 0; }
-html.rk #options .options-content > a:hover, html.rk #extensionsMenu .list-group-item:hover { background: var(--rk-soft); color: var(--rk-acc); }
 html.rk #options hr { display: none; }
 html.rk dialog.popup { background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: 16px; box-shadow: 0 20px 60px rgba(var(--rk-shadow), .25); padding: 16px 20px; color: var(--rk-fg); }
 html.rk dialog.popup .popup-button-ok { background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg); }
 
 /* ================= 10. 外观选项 ================= */
-html.rk.rk-compact #chat .mes { padding: 6px 10px; margin: 0; }
-html.rk.rk-compact #chat .mes .mes_text { line-height: 1.65; }
-html.rk[data-rk-avatar="square"] #chat .mes .avatar, html.rk[data-rk-avatar="square"] #chat .mes .avatar img { border-radius: 9px; }
-html.rk[data-rk-avatar="none"] #chat .mes .mesAvatarWrapper { display: none; }
+html.rk.rk-compact:not(.rk-skin-theme) #chat .mes { padding: 6px 10px; margin: 0; }
+html.rk.rk-compact:not(.rk-skin-theme) #chat .mes .mes_text { line-height: 1.65; }
+html.rk[data-rk-avatar="square"]:not(.rk-skin-theme) #chat .mes .avatar, html.rk[data-rk-avatar="square"]:not(.rk-skin-theme) #chat .mes .avatar img { border-radius: 9px; }
+html.rk[data-rk-avatar="none"]:not(.rk-skin-theme) #chat .mes .mesAvatarWrapper { display: none; }
 /* 气泡：自己的消息靠右 */
-html.rk[data-rk-msg="bubble"] #chat .mes { width: fit-content; max-width: 82%; background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: 16px 16px 16px 5px; margin: 5px 0; }
-html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] { align-self: flex-end; background: var(--rk-acc); border-color: var(--rk-acc); border-radius: 16px 16px 5px 16px; }
-html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] :is(.mes_text, .name_text, .timestamp, .mes_button, .mes_text q, .mes_text em) { color: var(--rk-acc-fg); }
-html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper { display: none; }
+html.rk[data-rk-msg="bubble"]:not(.rk-skin-theme) #chat .mes { width: fit-content; max-width: 82%; background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: 16px 16px 16px 5px; margin: 5px 0; }
+html.rk[data-rk-msg="bubble"]:not(.rk-skin-theme) #chat .mes[is_user="true"] { align-self: flex-end; background: var(--rk-acc); border-color: var(--rk-acc); border-radius: 16px 16px 5px 16px; }
+html.rk[data-rk-msg="bubble"]:not(.rk-skin-theme) #chat .mes[is_user="true"] :is(.mes_text, .name_text, .timestamp, .mes_button, .mes_text q, .mes_text em) { color: var(--rk-acc-fg); }
+html.rk[data-rk-msg="bubble"]:not(.rk-skin-theme) #chat .mes[is_user="true"] .mesAvatarWrapper { display: none; }
 /* 聊天背景图 */
 /* 聊天背景只在聊天页显示 */
 html.rk.rk-bg[data-rk-page="chat"] #bg1, html.rk.rk-bg[data-rk-page="chat"] #bg_custom { display: block; left: var(--rk-lx); top: var(--rk-ty); right: var(--rk-rx); bottom: var(--rk-by); width: auto; height: auto; border-radius: 0 0 14px 14px; z-index: 35; }
-html.rk.rk-bg[data-rk-page="chat"] #chat .mes { background: color-mix(in srgb, var(--rk-card) 88%, transparent); }
+html.rk.rk-bg[data-rk-page="chat"]:not(.rk-skin-theme) #chat .mes { background: color-mix(in srgb, var(--rk-card) 88%, transparent); }
 
 /* 布局与显示选项 */
 html.rk.rk-head-compact { --rk-hh: 42px; }
 html.rk.rk-no-qr #qr--bar { display: none; }
 html.rk.rk-plain-quote { --SmartThemeQuoteColor: var(--rk-fg) !important; }
-html.rk.rk-buttons-always #chat .mes .mes_buttons { opacity: 1; }
+html.rk.rk-buttons-always:not(.rk-skin-theme) #chat .mes .mes_buttons { opacity: 1; }
 html.rk.rk-no-anim *, html.rk.rk-no-anim *::before, html.rk.rk-no-anim *::after { transition: none !important; animation: none !important; }
 @media (min-width: 901px) {
     html.rk-side-right { --rk-left: var(--rk-g); --rk-right: var(--rk-sw); }
@@ -1274,7 +1279,7 @@ html.rk #options[style*="display: flex"], html.rk #extensionsMenu[style*="displa
 #rk-shell :is(.rk-card, .rk-hero):active { transform: scale(.985); }
 html.rk #rightSendForm > #send_but { transition: transform .12s, filter .12s; }
 html.rk #rightSendForm > #send_but:active { transform: scale(.9); }
-html.rk #chat .mes .mes_button, html.rk #qr--bar .qr--button { transition: background .12s, color .12s, border-color .12s, transform .1s; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_button, html.rk #qr--bar .qr--button { transition: background .12s, color .12s, border-color .12s, transform .1s; }
 html.rk #qr--bar .qr--button:active { transform: scale(.95); }
 /* 触屏上没有"鼠标移上去"，不要留下浮起的卡片 */
 @media (hover: none) { #rk-shell .rk-card:hover, #rk-shell .rk-hero:hover { transform: none; box-shadow: none; background: var(--rk-card); } }
@@ -1322,6 +1327,27 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
 #rk-immersive-bar button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--rk-mut); }
 #rk-immersive-bar button:hover { background: var(--rk-hover); color: var(--rk-fg); }
 
+/* 消息样式交给酒馆主题时，字号也跟酒馆的"字体缩放"走（酒馆的颜色、模糊等变量由脚本还给聊天区） */
+html.rk.rk-skin-theme #chat { font-size: var(--mainFontSize); }
+/* ---------- 往下读时收起顶栏 ---------- */
+#rk-head { transition: transform .2s cubic-bezier(.3, .7, .2, 1); }
+html.rk.rk-head-away[data-rk-page="chat"] { --rk-hh: 0px; }
+html.rk.rk-head-away[data-rk-page="chat"] #rk-head { transform: translateY(calc(-100% - var(--rk-g) - var(--rk-sti) - 2px)); pointer-events: none; }
+/* ---------- 消息上的小按钮、☰ 和魔棒点出来的菜单 ---------- */
+html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons .mes_button, html.rk:not(.rk-skin-theme) #chat .mes .extraMesButtons > div { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 7px; color: var(--rk-faint); font-size: 12.5px; opacity: 1; filter: none; transition: background .12s, color .12s; }
+html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons .mes_button:hover, html.rk:not(.rk-skin-theme) #chat .mes .extraMesButtons > div:hover { background: var(--rk-hover); color: var(--rk-fg); }
+html.rk:not(.rk-skin-theme) #chat .mes .extraMesButtons { gap: 1px; padding: 2px; border-radius: 10px; background: var(--rk-card); box-shadow: 0 0 0 1px var(--rk-line); }
+html.rk #options, html.rk #extensionsMenu { background: var(--rk-bg) !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 1px var(--rk-line2), 0 14px 36px rgba(var(--rk-shadow), .2) !important; padding: 5px !important; min-width: 190px; max-width: calc(100vw - 16px); backdrop-filter: none !important; -webkit-backdrop-filter: none !important; font-size: 13px; }
+html.rk #options .options-content { padding: 0; border: 0; border-radius: 0; background: none; }
+/* 每一项：只改长相，显示/隐藏仍由酒馆和各扩展自己管 */
+html.rk #options .options-content > a, html.rk #extensionsMenu > .extension_container > div:not(:empty), html.rk #extensionsMenu > div:not(.extension_container):not(:empty), html.rk #extensionsMenu .list-group-item { align-items: center; column-gap: 10px; min-height: 34px; padding: 0 12px 0 10px; margin: 0; border: 0; border-radius: 9px; color: var(--rk-fg); font-size: 13px; line-height: 1.3; opacity: 1; }
+html.rk #extensionsMenu > :is(.extension_container, div):has(> .list-group-item) { min-height: 0; padding: 0; display: block; }
+html.rk #options .options-content > a > i, html.rk #extensionsMenu .list-group-item > :is(i, div[class*="fa-"], span[class*="fa-"]):first-child { flex: none; width: 18px; height: 18px; font-size: 13px; color: var(--rk-mut); margin: 0; }
+html.rk #options .options-content > a:hover, html.rk #extensionsMenu > .extension_container > div:not(:empty):hover, html.rk #extensionsMenu > div:not(.extension_container):not(:empty):hover, html.rk #extensionsMenu .list-group-item:hover { background: var(--rk-hover); color: var(--rk-fg); }
+@media (max-width: 900px) {
+    html.rk #options .options-content > a, html.rk #extensionsMenu > .extension_container > div:not(:empty), html.rk #extensionsMenu > div:not(.extension_container):not(:empty), html.rk #extensionsMenu .list-group-item { min-height: 40px; font-size: 13.5px; }
+}
+
 /* ================= 12. 手机和窄屏 ================= */
 @media (max-width: 900px) {
     html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: var(--rk-sli); --rk-right: var(--rk-sri); --rk-font: var(--rk-font-m, 13px); --rk-zoom: var(--rk-zoom-m, .9); }   /* 字号和界面大小：手机单独一份 */
@@ -1360,11 +1386,11 @@ html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: calc
     #rk-work .rk-range input { width: 110px; }
     #rk-work .rk-row { gap: 10px; }
     html.rk #chat { padding: 8px 6px 4px; }
-    html.rk #chat .mes { padding: 8px; }
-    html.rk #chat .mes .mes_buttons { opacity: 1; }
+    html.rk:not(.rk-skin-theme) #chat .mes { padding: 8px; }
+    html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons { opacity: 1; }
     html.rk #form_sheld { padding: 2px 8px 8px; }
     html.rk body #form_sheld { padding-left: 8px !important; padding-right: 8px !important; }   /* 同上：那两版把左右内边距钉成安全区，横屏时会和聊天区自己的让位叠成两份 */
-    html.rk[data-rk-msg="bubble"] #chat .mes { max-width: 92%; }
+    html.rk[data-rk-msg="bubble"]:not(.rk-skin-theme) #chat .mes { max-width: 92%; }
 }
 
 /* 原生面板里绝对定位的帮助链接，放回正常位置 */

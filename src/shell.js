@@ -13,6 +13,8 @@ const DEFAULTS = {
     fontM: 13,            // 聊天字号 px（手机）：手机和电脑分开记，屏幕小，合适的字号不一样
     col: 820,             // 聊天栏宽度 px
     msg: 'flat',          // flat 平铺 | bubble 气泡
+    msgSkin: 'new',       // 消息长什么样由谁说了算：new 新界面 | theme 酒馆主题和自定义 CSS（这时下面几项消息样式都不起作用）
+    headAuto: false,      // 聊天时往下读自动收起顶栏，往回滑再出来
     avatar: 'round',      // round | square | none
     showTime: true,
     showId: false,
@@ -199,6 +201,17 @@ function applyLook() {
     for (const [cls, on] of Object.entries(flags)) el.classList.toggle(cls, !!on);
     const vars = { '--rk-font-d': S.font + 'px', '--rk-font-m': S.fontM + 'px', '--rk-col': S.col + 'px', '--rk-zoom-d': S.zoom / 100, '--rk-zoom-m': S.zoomM / 100, '--rk-sw-on': S.sideW + 'px', '--rk-r': S.radius + 'px', '--rk-work': S.workW + 'px', '--rk-lh': S.lh, '--rk-avs': S.avatarSize + 'px' };
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+    el.classList.toggle('rk-skin-theme', S.msgSkin === 'theme');
+    if (!S.headAuto) el.classList.remove('rk-head-away');
+    const chatEl = document.getElementById('chat');
+    if (chatEl) {
+        const pu = ctx().powerUserSettings || {}, on = S.msgSkin === 'theme';
+        const own = { '--SmartThemeBodyColor': pu.main_text_color, '--SmartThemeEmColor': pu.italics_text_color, '--SmartThemeUnderlineColor': pu.underline_text_color, '--SmartThemeQuoteColor': pu.quote_text_color,
+            '--SmartThemeBlurTintColor': pu.blur_tint_color, '--SmartThemeChatTintColor': pu.chat_tint_color, '--SmartThemeUserMesBlurTintColor': pu.user_mes_blur_tint_color, '--SmartThemeBotMesBlurTintColor': pu.bot_mes_blur_tint_color,
+            '--SmartThemeShadowColor': pu.shadow_color, '--SmartThemeBorderColor': pu.border_color, '--SmartThemeBlurStrength': pu.blur_strength == null ? null : `${pu.blur_strength}px`, '--shadowWidth': pu.shadow_width == null ? null : String(pu.shadow_width),
+            '--mainFontSize': pu.font_scale ? `calc(${pu.font_scale} * 16px)` : null };
+        for (const [k, v] of Object.entries(own)) { if (on && v != null && v !== '') chatEl.style.setProperty(k, v); else chatEl.style.removeProperty(k); }
+    }
     // 自己改过的颜色盖在所选风格上面
     for (const [key] of COLORS) { if (S.colors[key]) el.style.setProperty(`--rk-${key}`, S.colors[key]); else el.style.removeProperty(`--rk-${key}`); }
     if (S.colors.acc) el.style.setProperty('--rk-acc-fg', isDark(S.colors.acc) ? '#ffffff' : '#1a1a1a'); else el.style.removeProperty('--rk-acc-fg');
@@ -337,6 +350,25 @@ function renderSide() {
             h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')),
             h('button.rk-ib', { title: '切回原版界面', onclick: () => setEnabled(false) }, icon('fa-right-from-bracket'))),
     );
+}
+// 往下读时收起顶栏。聊天区的上边跟着顶栏走，所以收放的同一刻把滚动位置补回去，屏幕上的字不会跳
+let lastChatTop = 0, headLock = 0;
+function setHeadAway(on) {
+    const el = document.documentElement, chat = document.getElementById('chat');
+    if (!chat || el.classList.contains('rk-head-away') === on) return;
+    const before = chat.getBoundingClientRect().top;
+    el.classList.toggle('rk-head-away', on);
+    chat.scrollTop += chat.getBoundingClientRect().top - before;
+    lastChatTop = chat.scrollTop; headLock = performance.now() + 260;
+}
+function onChatScroll(e) {
+    if (!root || !S.headAuto || page !== 'chat') return;
+    const t = e.currentTarget.scrollTop;
+    if (performance.now() < headLock) { lastChatTop = t; return; }
+    const d = t - lastChatTop;
+    if (Math.abs(d) < 28) return;
+    lastChatTop = t;
+    setHeadAway(d > 0 && t > 60);
 }
 function toggleSide() {
     if (window.matchMedia('(max-width: 900px)').matches) { root.classList.toggle('rk-side-open'); return; }
@@ -592,6 +624,14 @@ function watchChatList() {
     const clean = t => t.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\/?[a-zA-Z_][^<>]{0,200}>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s*\|\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s.…·]+/, '').trim();
     const run = () => {
         for (const m of list.querySelectorAll('.select_chat_block_mes')) { const t = cleanPreview(clean(m.textContent || '').replace(/ · /g, ' | ')); if (m.dataset.rkPre !== t) m.dataset.rkPre = t; }
+        // 时间·大小·条数那一行：酒馆写的是 "Oct 26, 2026 8:22 PM (1.8 MB, 43 💬)"，换成 "10月26日 · 43 条 · 1.8 MB"；手机上只留前两项，和预览挤在同一行
+        const shortDate = t => { const m = t.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/); const d = m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date(t); if (!t.trim() || isNaN(d)) return t.trim(); return `${d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()}年`}${d.getMonth() + 1}月${d.getDate()}日`; };
+        for (const info of list.querySelectorAll('.select_chat_info')) {
+            const txt = sel => (info.querySelector(sel)?.textContent || '').trim();
+            const num = (txt('.chat_messages_num').match(/\d[\d,]*/) || [])[0], size = txt('.chat_file_size').replace(/[(),，]/g, '').trim();
+            const short = [shortDate(txt('.chat_messages_date')), num && `${num} 条`].filter(Boolean).join(' · '), full = [short, size].filter(Boolean).join(' · ');
+            if (full && info.dataset.rkInfo !== full) { info.dataset.rkInfo = full; info.dataset.rkInfoS = short; }
+        }
         const who = ctx().name2 || '';
         for (const n of list.querySelectorAll('.select_chat_block_filename')) { const l = chatLabel({ chat: (n.textContent || '').replace(/\.jsonl$/, ''), name: who }); const t = [l.title, l.started && `${l.started} 开始`, ...l.tags].filter(Boolean).join(' · ') || '未命名'; if (n.dataset.rkName !== t) n.dataset.rkName = t; }
     };
@@ -857,7 +897,9 @@ function lookPane(kind) {
     }
     if (kind === 'chatlook') {
         return h('div.rk-look',
-            box('消息', row('消息样式', '平铺像文档，气泡像聊天软件', seg('msg', [['flat', '平铺'], ['bubble', '气泡']])),
+            box('消息', row('消息长什么样', '"酒馆主题的"：消息的样子完全交给你在酒馆里选的主题和自定义 CSS，这一组里下面几项和上面的字号、行距对消息不再起作用', seg('msgSkin', [['new', '新界面的'], ['theme', '酒馆主题的']])),
+                row('往下读时收起顶栏', '聊天页里往下滑，顶栏让出位置；往回滑一点它就回来', sw('headAuto')),
+                row('消息样式', '平铺像文档，气泡像聊天软件', seg('msg', [['flat', '平铺'], ['bubble', '气泡']])),
                 row('字号', deviceNote, range(phone ? 'fontM' : 'font', 10, 22, 0.5, 'px')),
                 row('行距', null, range('lh', 1.4, 2.4, 0.05)),
                 row('紧凑排列', '减小消息之间的间距', sw('compact')),
@@ -1026,6 +1068,7 @@ function enter() {
 function go(p) {
     const changed = p !== page;
     page = p;
+    document.documentElement.classList.remove('rk-head-away');
     if (p !== 'chat') root.classList.remove('rk-char-open');
     root.classList.remove('rk-side-open');
     render();
@@ -1080,6 +1123,8 @@ export function mount() {
     for (const t of [T.CHARACTER_EDITED, T.CHARACTER_DELETED, T.CHARACTER_DUPLICATED, T.CHARACTER_RENAMED, T.CHARACTER_PAGE_LOADED, T.GROUP_UPDATED]) on(t, () => render());
     on(T.MAIN_API_CHANGED, () => panes['left-nav-panel']?.refreshSub?.());
     watchChatList();
+    document.getElementById('chat')?.addEventListener('scroll', onChatScroll, { passive: true });
+    on(T.SETTINGS_UPDATED, () => { if (root && S.msgSkin === 'theme') applyLook(); });   // 在酒馆里换了主题，聊天区的颜色跟着换
     for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_DELETED]) on(t, () => { if (page === 'chat') renderHead(); });
     for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.CHARACTER_DELETED, T.CHAT_DELETED, T.GROUP_CHAT_DELETED]) on(t, loadRecentsSoon);
 }
@@ -1089,9 +1134,12 @@ export function unmount() {
     const c = ctx();
     for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
     charWatch?.disconnect(); charWatch = null;
+    document.getElementById('chat')?.removeEventListener('scroll', onChatScroll); document.documentElement.classList.remove('rk-head-away', 'rk-skin-theme');
+    { const chatEl = document.getElementById('chat'); if (chatEl) [...chatEl.style].filter(k => k.startsWith('--SmartTheme') || k === '--shadowWidth' || k === '--mainFontSize').forEach(k => chatEl.style.removeProperty(k)); }
     chatsWatch?.disconnect(); chatsWatch = null; closeRowPop(); gridRO?.disconnect(); gridRO = null;
     document.querySelectorAll('[data-rk-pre]').forEach(n => { delete n.dataset.rkPre; });
     document.querySelectorAll('[data-rk-name]').forEach(n => { delete n.dataset.rkName; });
+    document.querySelectorAll('[data-rk-info]').forEach(n => { delete n.dataset.rkInfo; delete n.dataset.rkInfoS; });
     for (const n of extras.splice(0)) n.remove();
     for (const p of Object.values(panes)) p.watch?.(false);
     for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
