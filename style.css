@@ -1016,6 +1016,12 @@ html.rk #send_form:focus-within { border-color: var(--rk-acc); }
 html.rk #send_textarea { font-size: var(--rk-font); line-height: 1.6; padding: 8px 6px; color: var(--rk-fg); background: transparent; border: 0; outline: 0; }
 html.rk #send_textarea::placeholder { color: var(--rk-faint); }
 html.rk #leftSendForm, html.rk #rightSendForm { gap: 2px; align-items: center; flex-direction: row; flex-wrap: nowrap; }
+/* 输入栏这一行的宽度由新界面说了算：两边的按钮组有几个按钮就占多宽，输入框吃掉剩下的、可以被压窄。
+   酒馆在窄屏上把按钮组钉成 1.15em 宽，有些主题又把输入框定成整行宽或给个最小宽度，结果都是把发送键挤出屏幕。 */
+html.rk #send_form { width: auto !important; max-width: 100% !important; min-width: 0 !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; }
+html.rk #nonQRFormItems { flex-wrap: nowrap !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+html.rk #leftSendForm, html.rk #rightSendForm { flex: none !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
+html.rk #send_textarea { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
 /* 这里不设 display：停止生成、脚本暂停这些按钮平时是酒馆用样式表藏起来的，一设就会一直显示出来。酒馆自己给的就是 flex，居中用下面两项 */
 html.rk #leftSendForm > div, html.rk #rightSendForm > div { font-size: 15px; width: 32px; height: 32px; flex: none; align-items: center; justify-content: center; border-radius: 9px; color: var(--rk-mut); opacity: 1; filter: none; padding: 0; }
 html.rk #leftSendForm > div:hover, html.rk #rightSendForm > div:hover { background: var(--rk-hover); color: var(--rk-fg); }
