@@ -49,6 +49,7 @@ const DEFAULTS = {
         'left-nav-panel': ['openai_api-presets', 'temp_openai', 'openai_max_tokens', 'openai_max_context', 'stream_toggle'],
     },
     sub: {},              // 每个面板停在哪个分页
+    extCur: '',           // 扩展页上次看的是哪个扩展
     allOpen: {},          // 每个面板"全部选项"是否展开
 };
 
@@ -403,6 +404,20 @@ function renderRecent() {
 // 块的标识：自己的 id，或里面第一个带 id 的控件
 const blockKey = b => b.id || b.querySelector('input[id], select[id], textarea[id]')?.id || '';
 // 面板刚搬进来时还没挂到页面上，所以在面板和"常用"区里找，不能用 document.getElementById
+// 聊天记录弹窗里每条的预览是最后一条消息的原文，常常夹着一堆 <status>、<details> 之类的标签和注释，看不出在聊什么。
+// 这里只改"显示出来的字"：算一份去掉标签的放在属性上，由样式显示；酒馆自己的内容不动。
+let chatsWatch = null;
+function watchChatList() {
+    const list = document.getElementById('select_chat_div');
+    if (!list) return;
+    const clean = t => t.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\/?[a-zA-Z_][^<>]{0,200}>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s*\|\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s.…·]+/, '').trim();
+    const run = () => { for (const m of list.querySelectorAll('.select_chat_block_mes')) { const t = clean(m.textContent || ''); if (m.dataset.rkPre !== t) m.dataset.rkPre = t; } };
+    let timer;
+    chatsWatch = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(run, 30); });
+    chatsWatch.observe(list, { childList: true, subtree: true });
+    run();
+}
+
 // 排查用：把一页的结构（标签、id、类名、是否隐藏、尺寸）复制出来。不含任何文字、输入内容和属性值，所以不会带出聊天、角色卡或密钥。
 // 我本地的预览没法装你的扩展和主题，真实页面长什么样只能靠这个。
 function outline(node, title) {
@@ -455,6 +470,7 @@ function buildPane(id) {
             set(S.wiMode === 'full' ? 'full' : 'simple');
         }
         if (id === 'rm_api_block') apiStatus(pane, panel);
+        if (id === 'rm_extensions_block') extPage(pane, panel);
         relocate(panel, pane);
         if (S.diag) pane.append(diagButton(() => pane, id));
         return pane;
@@ -465,8 +481,10 @@ function buildPane(id) {
     const seg = h('div.rk-seg');
     const editBtn = h('button.rk-btn.small', { type: 'button', onclick: () => setEditing(!pane.classList.contains('rk-editing')) }, icon('fa-thumbtack'), h('span', '自己选'));
     // 预设页在"聊天补全"下分成三页；其他接口类型的结构不同，就整页显示
-    const tabsOf = () => (id === 'left-nav-panel' && ctx().mainApi === 'openai' ? [['prompts', '提示词'], ['params', '参数'], ['more', '其他']] : [['all', '全部']]);
-    const setSub = k => { S.sub[id] = k; save(); pane.dataset.sub = k; for (const b of seg.children) b.classList.toggle('on', b.dataset.k === k); pane.syncPins?.(); };
+    const tabsOf = () => (id === 'left-nav-panel' && ctx().mainApi === 'openai' ? [['prompts', '提示词'], ['params', '参数'], ['more', '其他']]
+        : id === 'user-settings-block' ? [['theme', '主题外观'], ['chat', '聊天与消息'], ['misc', '角色与杂项'], ['css', '自定义 CSS']] : [['all', '全部']]);
+    const setSub = k => { const changed = pane.dataset.sub && pane.dataset.sub !== k; S.sub[id] = k; save(); pane.dataset.sub = k; for (const b of seg.children) b.classList.toggle('on', b.dataset.k === k); pane.syncPins?.();
+        if (changed && pane.isConnected && !pane.hidden) { const w = root.querySelector('#rk-work'); w.scrollTop = 0; keeper?.reset(); } };
     const setEditing = on => { pane.classList.toggle('rk-editing', on); editBtn.lastChild.textContent = on ? '完成' : '自己选'; if (on && pane.dataset.sub === 'fav') setSub(tabsOf()[0][0]); };
     pane.refreshSub = () => {
         const tabs = [...tabsOf(), ['fav', '常用']];
@@ -552,6 +570,39 @@ function buildPane(id) {
     return pane;
 }
 
+// 扩展页：左边是扩展列表，右边只显示选中那个扩展的设置。
+// 原版是两列折叠框，展开后内容挤在半栏里，其余地方空着；扩展一多还要上下找。手机上屏幕窄，仍然是一列折叠框。
+function extPage(pane, panel) {
+    pane.classList.add('rk-ext');
+    const list = h('div.rk-ext-list');
+    const search = h('input.rk-ext-search', { type: 'search', placeholder: '搜索扩展…', oninput: () => fill() });
+    pane.append(h('aside.rk-ext-nav', search, list));
+    const head = d => d.querySelector(':scope > .inline-drawer-toggle, :scope > .inline-drawer-header');
+    const drawers = () => [...panel.querySelectorAll('#extensions_settings .inline-drawer, #extensions_settings2 .inline-drawer')].filter(d => !d.parentElement.closest('.inline-drawer') && head(d));
+    const nameOf = d => ((head(d).querySelector('b') || head(d)).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) || '未命名扩展';
+    const wide = () => matchMedia('(min-width: 901px)').matches;
+    const select = (d, user) => {
+        // 先用酒馆自己的方式把它展开（有的扩展第一次展开时才生成内容），再标成"当前"
+        const ic = head(d).querySelector('.inline-drawer-icon');
+        if (wide() && ic && ic.classList.contains('down')) head(d).click();
+        for (const x of drawers()) x.toggleAttribute('data-rk-cur', x === d);
+        if (user) { S.extCur = nameOf(d); save(); root.querySelector('#rk-work').scrollTop = 0; }
+        for (const b of list.children) b.classList.toggle('on', b.dataset.n === nameOf(d));
+    };
+    const fill = () => {
+        const all = drawers();
+        for (const d of all) d.dataset.rkExt = '';
+        const q = search.value.trim().toLowerCase();
+        list.replaceChildren(...all.filter(d => !q || nameOf(d).toLowerCase().includes(q)).map(d => h('button', { type: 'button', data: { n: nameOf(d) }, onclick: () => select(d, true) }, nameOf(d))));
+        if (!all.length) { list.append(h('p.rk-hint', '还没有扩展的设置项')); return; }
+        const cur = all.find(d => d.hasAttribute('data-rk-cur')) || all.find(d => nameOf(d) === S.extCur) || all[0];
+        select(cur, false);
+    };
+    let timer;
+    const watcher = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(fill, 120); });
+    pane.watch = on => { watcher.disconnect(); clearTimeout(timer); if (on) { fill(); watcher.observe(panel, { childList: true, subtree: true }); } };
+}
+
 // 接口连接页顶上的状态卡：连没连上、连的是什么、连接和测试按钮。
 // 状态文字和按钮都取自酒馆当前显示的那一种接口（它们各有一套），点击也是转给酒馆自己的按钮。
 function apiStatus(pane, panel) {
@@ -563,12 +614,13 @@ function apiStatus(pane, panel) {
     const sync = () => {
         const block = active();
         const raw = block?.querySelector('.online_status_text')?.textContent.trim() || '';
-        const ok = !!block?.querySelector('.online_status_indicator.success');
+        const st = ctx().onlineStatus;
+        const ok = st !== undefined ? !!st && st !== 'no_connection' : !!block?.querySelector('.online_status_indicator.success');
         dot.classList.toggle('on', ok);
         text.textContent = ok ? '已连接' : '未连接';
         const api = panel.querySelector('#main_api'), src = panel.querySelector('#chat_completion_source');
         const pick = n => n?.selectedOptions?.[0]?.textContent.trim() || '';
-        sub.textContent = [pick(api), block?.id === 'openai_api' ? pick(src) : '', raw && !/^(no connection|未连接)/i.test(raw) ? raw : ''].filter(Boolean).join(' · ');
+        sub.textContent = [pick(api), block?.id === 'openai_api' ? pick(src) : '', ok && raw ? raw : ''].filter(Boolean).join(' · ');
         connect.hidden = !block?.querySelector('.api_button');
         test.hidden = block?.id !== 'openai_api';
     };
@@ -638,13 +690,32 @@ function lookPane(kind) {
 
 const panes = {};
 let shownPane = '';
+let keeper = null;
+const WIDE = ['rm_extensions_block', 'PersonaManagement', 'user-settings-block', 'WorldInfo'];   // 内容多、能分栏的页面用更宽的版心
+
+// 酒馆和别的扩展重画列表时，常常是"先清空、过一会儿再填回去"。清空的那一下页面变矮，滚动位置就被挤回顶部了
+// （原版里它们会自己把原来那个滚动容器滚回去，但新界面的滚动容器换了）。这里记住用户滚到哪儿，内容长回来后放回去。
+function keepScroll(el, content) {
+    let want = 0, lastH = el.scrollHeight, until = 0;
+    // 变矮是在排版时发生的：ResizeObserver 先知道，"被挤上去"的那次 scroll 事件下一帧才到，所以由前者判断、后者只管忽略
+    el.addEventListener('scroll', () => { if (performance.now() > until) want = el.scrollTop; }, { passive: true });
+    const ro = new ResizeObserver(() => {
+        const hNow = el.scrollHeight, now = performance.now();
+        if (hNow < lastH - 20 && want > hNow - el.clientHeight + 1) until = now + 2000;
+        else if (now < until && hNow - el.clientHeight >= want - 1) { el.scrollTop = want; until = 0; }
+        lastH = hNow;
+    });
+    ro.observe(content);
+    extras.push({ remove: () => ro.disconnect() });
+    return { reset() { want = el.scrollTop; until = 0; lastH = el.scrollHeight; } };
+}
 function renderWork() {
     const work = root.querySelector('#rk-work');
     const g = GROUPS[page];
     tab[page] ||= g.panes[0][0];
     const id = tab[page];
     let wrap = work.querySelector(':scope > .rk-wrap');
-    if (!wrap) work.append(wrap = h('div.rk-wrap.narrow'));
+    if (!wrap) { work.append(wrap = h('div.rk-wrap.narrow')); keeper = keepScroll(work, wrap); }
     // 自己的设置页每次重画（内容随设置变化）。
     // 原生面板只搬一次，之后一直留在页面上、不看时只是隐藏：酒馆自己的代码随时会按 id 找里面的控件，
     // 面板要是离开了页面，那些代码就会悄悄失效。
@@ -652,7 +723,8 @@ function renderWork() {
     const pane = OWN.includes(id) ? buildPane(id) : (panes[id] ||= buildPane(id));
     if (pane.parentNode !== wrap) wrap.append(pane);
     for (const p of wrap.children) p.hidden = p !== pane;
-    if (shownPane !== id) work.scrollTop = 0;
+    wrap.classList.toggle('rk-wide', WIDE.includes(id));
+    if (shownPane !== id) { work.scrollTop = 0; keeper?.reset(); }
     shownPane = id;
 }
 
@@ -811,6 +883,7 @@ export function mount() {
     on(T.CHAT_CHANGED, onChatChanged);
     for (const t of [T.CHARACTER_EDITED, T.CHARACTER_DELETED, T.CHARACTER_DUPLICATED, T.CHARACTER_RENAMED, T.CHARACTER_PAGE_LOADED, T.GROUP_UPDATED]) on(t, () => render());
     on(T.MAIN_API_CHANGED, () => panes['left-nav-panel']?.refreshSub?.());
+    watchChatList();
     for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_DELETED]) on(t, () => { if (page === 'chat') renderHead(); });
     for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.CHARACTER_DELETED, T.CHAT_DELETED, T.GROUP_CHAT_DELETED]) on(t, loadRecentsSoon);
 }
@@ -820,13 +893,15 @@ export function unmount() {
     const c = ctx();
     for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
     charWatch?.disconnect(); charWatch = null;
+    chatsWatch?.disconnect(); chatsWatch = null;
+    document.querySelectorAll('[data-rk-pre]').forEach(n => { delete n.dataset.rkPre; });
     for (const n of extras.splice(0)) n.remove();
     for (const p of Object.values(panes)) p.watch?.(false);
     for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
     while (moved.length) restore(moved[moved.length - 1][0]);
     for (const p of Object.values(panes)) for (const b of p.blocks || []) { b.querySelector(':scope > .rk-pin')?.remove(); b.classList.remove('rk-pinnable', 'rk-pinned'); delete b.dataset.rkKey; }
     document.querySelectorAll('.rk-pin, .rk-diag').forEach(n => n.remove());
-    document.querySelectorAll('[data-rk-sec], [data-rk-wrap]').forEach(n => { delete n.dataset.rkSec; delete n.dataset.rkWrap; });
+    document.querySelectorAll('[data-rk-sec], [data-rk-wrap], [data-rk-ext], [data-rk-cur]').forEach(n => { delete n.dataset.rkSec; delete n.dataset.rkWrap; delete n.dataset.rkExt; n.removeAttribute('data-rk-cur'); });
     for (const k of Object.keys(panes)) delete panes[k];
     shownPane = '';
     root.remove(); root = null;
