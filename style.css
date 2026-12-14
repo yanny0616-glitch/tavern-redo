@@ -1078,7 +1078,8 @@ html.rk #select_chat_popup .select_chat_block_filename[data-rk-name] { font-size
 html.rk #select_chat_popup .select_chat_block_filename[data-rk-name]::before { content: attr(data-rk-name); display: block; font-size: 13px; line-height: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.rk #select_chat_popup [name="selectChatPopupHeader"] .notes-link { display: none; }
 @media (max-width: 900px) {
-    html.rk #select_chat_popup { width: calc(100vw - 16px) !important; max-height: 90vh !important; border-radius: 16px !important; }
+    /* 列表长的时候弹窗撑满，但要让开刘海和底部横条 */
+    html.rk #select_chat_popup { width: calc(100vw - 16px) !important; top: calc(50% + (var(--rk-st) - var(--rk-sb)) / 2) !important; max-height: calc(100dvh - var(--rk-st) - var(--rk-sb) - 20px) !important; border-radius: 16px !important; }
     /* 手机上每条压成三行：名字 + 操作 / 时间·大小·条数 / 一行预览；头部压成一行按钮加一行搜索 */
     html.rk #select_chat_popup [name="selectChatPopupHeader"] { padding: 10px 12px 8px; gap: 6px; }
     html.rk #select_chat_popup #selectChatPopupHeaderText { font-size: 15px; }
@@ -1086,16 +1087,14 @@ html.rk #select_chat_popup [name="selectChatPopupHeader"] .notes-link { display:
     html.rk #select_chat_popup [name="selectChatPopupHeader"] .menu_button:not(#newChatFromManageScreenButton) span { display: none; }
     html.rk #select_chat_popup #select_chat_search { height: 32px; margin-top: 2px; }
     html.rk #select_chat_popup #select_chat_div { padding: 6px 8px 10px; gap: 2px; }
-    /* 每条只占两行：名字 + 操作；日期·条数后面直接跟一行预览 */
-    html.rk #select_chat_popup .select_chat_block { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "name name rename actions" "info mes mes mes"; padding: 5px 6px 6px 10px !important; gap: 0 6px; border-radius: 9px !important; }
+    /* 每条三行：名字 + 操作 / 时间（大小，条数）/ 一行预览 */
+    html.rk #select_chat_popup .select_chat_block { padding: 5px 6px 6px 10px !important; gap: 0 6px; border-radius: 9px !important; }
     html.rk #select_chat_popup .select_chat_block_filename[data-rk-name]::before { font-size: 12.5px; line-height: 22px; }
     html.rk #select_chat_popup .select_chat_block :is(.renameChatButton, .exportRawChatButton, .exportChatButton, .PastChat_cross) { opacity: .7; width: 24px; height: 22px; line-height: 22px; font-size: 11px; }
     html.rk #select_chat_popup .select_chat_actions { gap: 0 !important; }
-    html.rk #select_chat_popup .select_chat_info, html.rk #select_chat_popup .select_chat_info small { font-size: 11px; line-height: 17px; flex-wrap: nowrap; }
+    html.rk #select_chat_popup .select_chat_info, html.rk #select_chat_popup .select_chat_info small { font-size: 11px; line-height: 16px; flex-wrap: nowrap; }
     html.rk #select_chat_popup .select_chat_block_mes, html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre] { margin: 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { display: block; font-size: 11.5px; line-height: 17px; color: var(--rk-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]:not([data-rk-pre=""])::before { content: '· ' attr(data-rk-pre); }
-    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre=""]::before { content: ''; }
+    html.rk #select_chat_popup .select_chat_block_mes[data-rk-pre]::before { display: block; font-size: 11.5px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* 用户身份：名字单独一行，按钮在下面一行 */
@@ -1407,5 +1406,5 @@ html.rk #options .options-content > a:hover, html.rk #extensionsMenu > .extensio
     .rk-wrap { padding: 10px 14px 20px; }
     #rk-home h2 { font-size: 17px; margin: 0; }
     #rk-work .rk-subbar { padding: 4px 0; margin-bottom: 8px; }
-    html.rk #select_chat_popup { max-height: calc(100vh - 16px) !important; }
+    html.rk #select_chat_popup { max-height: calc(100dvh - var(--rk-st) - var(--rk-sb) - 12px) !important; }
 }
