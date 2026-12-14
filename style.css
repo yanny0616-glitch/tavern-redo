@@ -856,6 +856,41 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work [name="AvatarAndChatDisplay"] select { height: 34px; width: 100%; margin: 0; }
 #rk-work [name="FontBlurChatWidthBlock"] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
 #rk-work [name="FontBlurChatWidthBlock"] > div { flex: none; width: auto; max-width: none; align-items: stretch; }
+/* ---- 这一页的顶部：原版是"用户设置 ? / 语言 / 版本号 / TauriTavern 设置 / 搜索"五样东西挤两行。
+   重排成：搜索一整行；下面一行是语言和 TauriTavern 设置；版本号缩成最下面一行小字。页面标题顶栏里已经有了，这里不再重复。 ---- */
+#rk-work #user-settings-block > div:has(> [name="userSettingsRowOne"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "search search" "lang tt" "ver ver"; gap: 10px 12px !important; align-items: center; margin: 0 0 14px; }
+#rk-work #user-settings-block :is([name="userSettingsRowOne"], [name="UserSettingsRowTwo"]) { display: contents !important; }
+#rk-work #user-settings-block [name="userSettingsRowOne"] > div:has(h3) { display: none !important; }
+#rk-work #user-settings-block #settingsSearch { grid-area: search; width: 100%; min-width: 0; height: 36px !important; min-height: 36px; margin: 0 !important; padding: 7px 12px !important; border-radius: 10px; background-color: var(--rk-card) !important; border: 0 !important; resize: none; font-size: 13px; line-height: 22px; }
+#rk-work #user-settings-block #UI-language-block { grid-area: lang; display: flex !important; align-items: center !important; flex-wrap: nowrap; gap: 10px; min-width: 0; margin: 0; }
+#rk-work #user-settings-block #UI-language-block > span { flex: none; color: var(--rk-mut); font-size: 12.5px; }
+#rk-work #user-settings-block #UI-language-block > select { flex: 0 1 220px; min-width: 0; width: auto; height: 34px; margin: 0; }
+#rk-work #user-settings-block #tauritavern_settings { grid-area: tt; margin: 0; }
+#rk-work #user-settings-block #tauritavern_settings .menu_button { height: 34px; margin: 0; white-space: nowrap; }
+#rk-work #user-settings-block #version_display { grid-area: ver; margin: 0; font-size: 11px; color: var(--rk-faint); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-work .rk-pane[data-pane="user-settings-block"]:not([data-sub="theme"]) :is(#UI-language-block, #tauritavern_settings, #version_display) { display: none !important; }
+/* ---- 主题卡：标题一行右边是 导入/导出/删除，下面一行是选主题 + 保存/另存，再下面是绑定 ---- */
+#rk-work #UI-presets-block > h4 { display: flex !important; align-items: center; justify-content: space-between !important; gap: 10px; margin: 0 0 12px !important; }
+#rk-work #UI-presets-block > h4 > .flex-container { gap: 6px; flex-wrap: nowrap; margin: 0; }
+#rk-work #UI-presets-block .menu_button { height: 32px; min-width: 0; width: auto; margin: 0; padding: 0 10px; gap: 6px; font-size: 12.5px; white-space: nowrap; flex: none; }
+#rk-work #UI-presets-block .menu_button > i { font-size: 12px; }
+#rk-work #ui_preset_import_button::after { content: "导入"; }
+#rk-work #ui_preset_export_button::after { content: "导出"; }
+#rk-work #ui-preset-delete-button::after { content: "删除"; }
+#rk-work #ui-preset-update-button::after { content: "保存"; }
+#rk-work #ui-preset-save-button::after { content: "另存"; }
+#rk-work #UI-presets-block > .flex-container { gap: 6px; margin: 0; }
+#rk-work #UI-presets-block #themes { flex: 1 1 0; min-width: 0; height: 34px; margin: 0; }
+#rk-work #theme_bindings { margin-top: 10px !important; gap: 6px; color: var(--rk-mut); font-size: 12.5px; }
+/* ---- 滑块：细轨道，数字框放在滑块右边同一行（原版是粗黑条下面粘一个大数字框） ---- */
+#rk-work [name="FontBlurChatWidthBlock"] > div { display: grid !important; grid-template-columns: minmax(0, 1fr) 62px; gap: 6px 12px !important; align-items: center !important; }
+#rk-work [name="FontBlurChatWidthBlock"] > div > small { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; justify-content: flex-start; text-align: left; font-size: 12.5px; color: var(--rk-fg); }
+#rk-work [name="FontBlurChatWidthBlock"] > div > small .fa-circle-info { color: var(--rk-faint); opacity: 1; font-size: 11px; }
+html.rk #rk-work input.neo-range-slider { grid-column: 1; width: 100% !important; height: 4px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 2px !important; background: var(--rk-line2) !important; box-shadow: none !important; }
+html.rk #rk-work input.neo-range-input { grid-column: 2; width: 100% !important; height: 30px !important; margin: 0 !important; padding: 0 4px !important; border: 1px solid var(--rk-line2) !important; border-radius: 8px !important; background: var(--rk-bg) !important; color: var(--rk-fg); text-align: center; font-size: 12.5px; box-shadow: none !important; }
+html.rk #rk-work :is(input.neo-range-slider, input.neo-range-input):disabled { opacity: .4; }
+html.rk #rk-work input.neo-range-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px !important; height: 16px !important; border-radius: 50% !important; background: #fff !important; border: 2px solid var(--rk-acc) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .18) !important; }
+#rk-work #UI-presets-block .menu_button { font-weight: 400; }
 /* 聊天与消息、角色与杂项：一长列开关改成自动分栏 */
 #rk-work :is(#power-user-option-checkboxes, [name="CharacterHandlingToggles"], [name="MiscellaneousToggles"]) { background: var(--rk-card); border-radius: 14px; padding: 14px 18px; margin: 0 0 12px; }
 #rk-work #power-user-options-block { display: block !important; }
@@ -870,6 +905,8 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 @media (max-width: 900px) {
     #rk-work [name="themeElements"] { grid-template-columns: minmax(0, 1fr); }
     #rk-work [name="themeElements"] > [name="themeToggles"] { grid-column: 1; grid-row: auto; }
+    #rk-work [name="FontBlurChatWidthBlock"] { grid-template-columns: minmax(0, 1fr); }
+    #rk-work #user-settings-block #tauritavern_settings .menu_button { padding: 0 10px; }
 }
 
 /* ---------- 用户身份：上面一排身份卡片，下面左边编辑、右边全局设置 ---------- */
