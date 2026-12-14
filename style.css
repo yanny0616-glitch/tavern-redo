@@ -1,0 +1,424 @@
+/* 酒馆新界面。所有规则挂在 html.rk 下（或 #rk-shell 里），扩展关掉就完全恢复原样。
+   结构：1 颜色  2 外壳布局  3 侧栏  4 页头  5 首页  6 设置工作区  7 原生聊天区  8 原生输入栏
+         9 原生控件统一样式  10 外观选项  11 只看正文  12 手机 */
+
+/* ================= 1. 三套内置外观：只是换这组变量 ================= */
+/* side 最底下那层（侧栏所在）；bg 内容"纸面"；card 纸面上的块。层次靠这三层明暗区分，尽量不画边框。 */
+html.rk, html.rk[data-rk-theme="mist"] {
+    --rk-side: #eef1f5; --rk-bg: #ffffff; --rk-panel: #ffffff; --rk-card: #f5f7fa; --rk-line: #e9edf2; --rk-line2: #d9dfe8;
+    --rk-fg: #1b2430; --rk-mut: #6a7585; --rk-faint: #a5aebb; --rk-acc: #4b6ea9; --rk-acc-fg: #ffffff; --rk-soft: #e8eef8;
+    --rk-hover: #f0f3f7; --rk-user: #f1f5fa; --rk-quote: #3d64a3; --rk-em: #7a8595; --rk-shadow: 28, 44, 70;
+}
+html.rk[data-rk-theme="paper"] {
+    --rk-side: #f2efe8; --rk-bg: #fffdf9; --rk-panel: #fffdf9; --rk-card: #f7f4ed; --rk-line: #ece7dc; --rk-line2: #ddd6c8;
+    --rk-fg: #2a2620; --rk-mut: #7c7568; --rk-faint: #b1a999; --rk-acc: #ae5f38; --rk-acc-fg: #ffffff; --rk-soft: #f5e9df;
+    --rk-hover: #f4f0e8; --rk-user: #f7f2e9; --rk-quote: #9c5230; --rk-em: #8c8476; --rk-shadow: 80, 60, 30;
+}
+html.rk[data-rk-theme="graphite"] {
+    --rk-side: #101113; --rk-bg: #17181b; --rk-panel: #17181b; --rk-card: #1e2024; --rk-line: #25272c; --rk-line2: #35383f;
+    --rk-fg: #e4e6eb; --rk-mut: #8d929d; --rk-faint: #5b606a; --rk-acc: #e2946a; --rk-acc-fg: #1b1208; --rk-soft: #2e2520;
+    --rk-hover: #212328; --rk-user: #1d1f23; --rk-quote: #edb08d; --rk-em: #8f95a1; --rk-shadow: 0, 0, 0;
+}
+html.rk {
+    --rk-sw: var(--rk-sw-on, 252px); --rk-hh: 52px; --rk-g: 8px; --rk-font: 14.5px; --rk-col: 820px; --rk-zoom: 1; --rk-r: 12px; --rk-work: 860px; --rk-lh: 1.8; --rk-avs: 36px;
+    /* 内容"纸面"四边的位置。侧栏收起或放右边时只改这两个值 */
+    --rk-left: var(--rk-sw); --rk-right: var(--rk-g);
+    /* 酒馆原生的聊天区不在外壳里，不跟着缩放，所以它的位置要乘上缩放比例 */
+    --rk-lx: calc(var(--rk-left) * var(--rk-zoom)); --rk-rx: calc(var(--rk-right) * var(--rk-zoom));
+    --rk-ty: calc((var(--rk-g) + var(--rk-hh)) * var(--rk-zoom)); --rk-by: calc(var(--rk-g) * var(--rk-zoom));
+    --rk-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", system-ui, sans-serif;
+    /* 酒馆自己的变量，原生面板和其他扩展都跟着走 */
+    --SmartThemeBodyColor: var(--rk-fg) !important; --SmartThemeEmColor: var(--rk-em) !important; --SmartThemeQuoteColor: var(--rk-quote) !important;
+    --SmartThemeUnderlineColor: var(--rk-quote) !important; --SmartThemeBlurTintColor: var(--rk-panel) !important; --SmartThemeBorderColor: var(--rk-line) !important;
+    --SmartThemeChatTintColor: transparent !important; --SmartThemeUserMesBlurTintColor: transparent !important; --SmartThemeBotMesBlurTintColor: transparent !important;
+    --SmartThemeShadowColor: transparent !important; --SmartThemeBlurStrength: 0px !important; --shadowWidth: 0 !important;
+    --mainFontSize: 14px !important; --mainFontFamily: var(--rk-ui) !important;
+    --topBarBlockSize: 0px !important;
+    --grey30: var(--rk-faint); --grey50: var(--rk-mut); --grey70: var(--rk-mut);
+    --black30a: rgba(var(--rk-shadow), .06); --black50a: rgba(var(--rk-shadow), .08); --black70a: rgba(var(--rk-shadow), .10);
+    --white20a: rgba(var(--rk-shadow), .07); --white30a: rgba(var(--rk-shadow), .10); --white50a: rgba(var(--rk-shadow), .18); --white70a: var(--rk-mut);
+}
+html.rk[data-rk-theme="graphite"] { --white20a: rgba(255,255,255,.06); --white30a: rgba(255,255,255,.1); --white50a: rgba(255,255,255,.2); color-scheme: dark; }
+html.rk body { background: var(--rk-side); color: var(--rk-fg); font-size: 14px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+html.rk * { text-shadow: none; }
+html.rk ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.rk ::-webkit-scrollbar-thumb { background: var(--rk-line2); border-radius: 5px; border: 3px solid transparent; background-clip: padding-box; box-shadow: none; }
+html.rk ::-webkit-scrollbar-track { background: transparent; }
+html.rk #top-bar, html.rk #top-settings-holder { display: none; }
+html.rk #bg1, html.rk #bg_custom { display: none; }
+
+/* ================= 2. 外壳布局 ================= */
+/* 侧栏直接坐在底色上；右边是一张浮起来的圆角"纸面"，页头、首页、设置、聊天都在这张纸上。 */
+#rk-shell { font: 13px/1.5 var(--rk-ui); color: var(--rk-fg); zoom: var(--rk-zoom); letter-spacing: .01em; }
+#rk-shell button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; letter-spacing: inherit; }
+#rk-shell small { color: var(--rk-mut); font-size: 11.5px; }
+#rk-shell b { font-weight: 600; }
+#rk-shell .rk-grow { flex: 1; min-width: 0; }
+#rk-shell svg.rk-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+#rk-sheet { position: fixed; left: var(--rk-left); right: var(--rk-right); top: var(--rk-g); bottom: var(--rk-g); z-index: 34; background: var(--rk-bg); border-radius: 14px; box-shadow: 0 0 0 1px var(--rk-line), 0 1px 2px rgba(var(--rk-shadow), .04), 0 12px 32px rgba(var(--rk-shadow), .07); }
+#rk-side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rk-sw-on, 252px); z-index: 42; display: flex; flex-direction: column; padding: 14px 10px 10px; transition: transform .2s cubic-bezier(.3, .7, .2, 1); }
+#rk-head { position: fixed; left: var(--rk-left); right: var(--rk-right); top: var(--rk-g); height: var(--rk-hh); z-index: 41; border-bottom: 1px solid var(--rk-line); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; }
+#rk-home, #rk-work { position: fixed; left: var(--rk-left); right: var(--rk-right); top: calc(var(--rk-g) + var(--rk-hh)); bottom: var(--rk-g); z-index: 35; overflow-y: auto; display: none; border-radius: 0 0 14px 14px; }
+#rk-shell[data-page="home"] #rk-home, #rk-shell[data-page="work"] #rk-work { display: block; }
+#rk-char { position: fixed; right: var(--rk-g); top: var(--rk-g); bottom: var(--rk-g); width: 400px; max-width: 100vw; z-index: 44; background: var(--rk-bg); border-radius: 14px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 1px var(--rk-line), 0 16px 48px rgba(var(--rk-shadow), .18); }
+#rk-shell.rk-char-open #rk-char { display: flex; }
+#rk-scrim, #rk-immersive-bar { display: none; }
+html.rk-side-off { --rk-sw: 0px; --rk-left: var(--rk-g); }
+html.rk-side-off #rk-side { transform: translateX(-100%); }
+html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
+.rk-wrap { max-width: 1120px; margin: 0 auto; padding: 26px 28px 48px; }
+.rk-wrap.narrow { max-width: var(--rk-work); }
+.rk-empty { color: var(--rk-mut); padding: 32px 8px; text-align: center; grid-column: 1 / -1; }
+
+/* 通用小部件 */
+#rk-shell .rk-ib { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--rk-mut); flex: none; transition: background .12s, color .12s; }
+#rk-shell .rk-ib:hover { background: var(--rk-hover); color: var(--rk-fg); }
+#rk-shell .rk-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2), 0 1px 1px rgba(var(--rk-shadow), .04); white-space: nowrap; flex: none; font-weight: 500; transition: box-shadow .12s, color .12s, background .12s; }
+#rk-shell .rk-btn:hover { box-shadow: 0 0 0 1px var(--rk-acc); color: var(--rk-acc); }
+#rk-shell .rk-btn.primary { background: var(--rk-acc); box-shadow: 0 1px 2px rgba(var(--rk-shadow), .2); color: var(--rk-acc-fg); }
+#rk-shell .rk-btn.primary:hover { filter: brightness(1.06); color: var(--rk-acc-fg); }
+#rk-shell .rk-btn.small { height: 26px; padding: 0 9px; font-size: 12px; }
+#rk-shell .rk-btn[disabled] { opacity: .45; pointer-events: none; }
+#rk-shell .rk-input { height: 34px; border: 0; border-radius: 9px; background: var(--rk-card); color: var(--rk-fg); padding: 0 12px; font: inherit; margin: 0; box-shadow: none; outline: 0; transition: box-shadow .12s, background .12s; }
+#rk-shell .rk-input:focus { background: var(--rk-bg); box-shadow: 0 0 0 1.5px var(--rk-acc); }
+#rk-shell .rk-av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; background: var(--rk-soft); }
+#rk-shell .rk-av-none { display: grid; place-items: center; color: var(--rk-acc); }
+#rk-shell .rk-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--rk-soft); color: var(--rk-acc); white-space: nowrap; }
+#rk-shell .rk-seg { display: inline-flex; background: var(--rk-hover); border-radius: 9px; padding: 2px; flex: none; }
+#rk-shell .rk-seg button { padding: 3px 12px; border-radius: 7px; color: var(--rk-mut); min-height: 26px; display: grid; place-items: center; transition: color .12s; }
+#rk-shell .rk-seg button.on { background: var(--rk-bg); color: var(--rk-fg); font-weight: 500; box-shadow: 0 1px 2px rgba(var(--rk-shadow), .14); }
+#rk-shell .rk-link { color: var(--rk-acc); text-decoration: underline; }
+
+/* ================= 3. 侧栏 ================= */
+#rk-side .rk-brand { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px 8px; font-size: 15px; }
+#rk-side .rk-brand b { flex: 1; letter-spacing: .04em; }
+#rk-side .rk-logo { width: 26px; height: 26px; border-radius: 8px; background: var(--rk-fg); color: var(--rk-side); display: grid; place-items: center; }
+#rk-side .rk-logo svg.rk-i { width: 14px; height: 14px; }
+#rk-side nav { display: flex; flex-direction: column; gap: 1px; }
+#rk-shell .rk-nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; color: var(--rk-mut); font-weight: 500; transition: background .12s, color .12s; }
+#rk-shell .rk-nav:hover { background: rgba(var(--rk-shadow), .05); color: var(--rk-fg); }
+#rk-shell .rk-nav.on { background: var(--rk-bg); color: var(--rk-fg); box-shadow: 0 0 0 1px var(--rk-line), 0 1px 2px rgba(var(--rk-shadow), .06); }
+#rk-shell .rk-nav.on svg { color: var(--rk-acc); }
+#rk-side .rk-sec { font-size: 11px; color: var(--rk-faint); padding: 18px 10px 6px; letter-spacing: .08em; }
+#rk-side .rk-recent { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; margin-right: -6px; padding-right: 6px; }
+#rk-shell .rk-chat { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; transition: background .12s; }
+#rk-shell .rk-chat .rk-av { width: 28px; height: 28px; }
+#rk-shell .rk-chat b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-shell .rk-chat small { display: block; line-height: 1.25; color: var(--rk-faint); font-size: 11px; }
+#rk-shell .rk-chat:hover { background: rgba(var(--rk-shadow), .05); }
+#rk-shell .rk-chat.on { background: rgba(var(--rk-shadow), .07); }
+#rk-side .rk-me { display: flex; align-items: center; gap: 2px; padding: 8px 2px 0 8px; margin-top: 6px; color: var(--rk-mut); }
+#rk-side .rk-me > span { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+
+/* ================= 4. 页头 ================= */
+#rk-head b { font-size: 15px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-head small { display: block; line-height: 1.25; }
+#rk-head .rk-tabs { display: flex; gap: 2px; margin-left: 12px; overflow-x: auto; scrollbar-width: none; }
+#rk-head .rk-tabs button { padding: 5px 11px; border-radius: 8px; color: var(--rk-mut); white-space: nowrap; font-weight: 500; transition: background .12s, color .12s; }
+#rk-head .rk-tabs button:hover { background: var(--rk-hover); color: var(--rk-fg); }
+#rk-head .rk-tabs button.on { background: var(--rk-hover); color: var(--rk-fg); }
+
+/* ================= 5. 首页：最近聊天和角色 ================= */
+#rk-home h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin: 6px 0 2px; }
+#rk-home .rk-sub { color: var(--rk-mut); margin: 0 0 20px; }
+#rk-home .rk-label { font-size: 11px; color: var(--rk-faint); letter-spacing: .08em; margin: 22px 4px 8px; }
+/* 上次聊天：一张大卡 */
+#rk-shell .rk-hero { display: flex; gap: 16px; align-items: center; width: 100%; padding: 16px 18px; border-radius: calc(var(--rk-r) + 4px); background: var(--rk-card); transition: background .15s, box-shadow .15s; }
+#rk-shell .rk-hero:hover { background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2), 0 10px 28px rgba(var(--rk-shadow), .09); }
+#rk-shell .rk-hero .rk-av { width: 60px; height: 60px; }
+#rk-shell .rk-hero b { font-size: 16px; }
+#rk-shell .rk-hero p { margin: 4px 0 0; color: var(--rk-mut); font-size: 13px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#rk-shell .rk-hero .rk-go { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--rk-fg); color: var(--rk-bg); font-weight: 500; flex: none; }
+/* 更早的聊天：没有分隔线，靠留白和移上去的底色区分 */
+#rk-home .rk-rows { display: flex; flex-direction: column; gap: 2px; margin: 0 -10px; }
+#rk-shell .rk-rowitem { display: flex; align-items: center; gap: 13px; padding: 10px; border-radius: var(--rk-r); min-width: 0; transition: background .12s; }
+#rk-shell .rk-rowitem:hover { background: var(--rk-hover); }
+#rk-shell .rk-rowitem .rk-av { width: 38px; height: 38px; }
+#rk-shell .rk-rowtop { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#rk-shell .rk-rowtop b { font-size: 14px; white-space: nowrap; }
+#rk-shell .rk-rowtop small:last-child { white-space: nowrap; flex: none; color: var(--rk-faint); }
+#rk-shell .rk-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--rk-faint); }
+#rk-shell .rk-rowtext { display: block; color: var(--rk-mut); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+#rk-shell .rk-count { flex: none; width: 54px; text-align: right; color: var(--rk-faint); }
+/* 角色 */
+#rk-home .rk-tools { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+#rk-home .rk-tools input { flex: 1; min-width: 0; }
+#rk-home .rk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+#rk-home .rk-chips button { padding: 3px 12px; border-radius: 999px; color: var(--rk-mut); font-size: 12px; background: var(--rk-card); transition: background .12s, color .12s; }
+#rk-home .rk-chips button:hover { color: var(--rk-fg); }
+#rk-home .rk-chips button.on { background: var(--rk-fg); color: var(--rk-bg); }
+#rk-home .rk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+#rk-shell .rk-card { display: flex; gap: 13px; padding: 12px; border-radius: calc(var(--rk-r) + 2px); background: var(--rk-card); transition: background .15s, box-shadow .15s, transform .15s; min-width: 0; }
+#rk-shell .rk-card:hover { background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2), 0 10px 26px rgba(var(--rk-shadow), .1); transform: translateY(-1px); }
+#rk-shell .rk-cover { width: 66px; height: 88px; border-radius: calc(var(--rk-r) - 3px); object-fit: cover; flex: none; background: var(--rk-soft); }
+#rk-shell .rk-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 1px 0; }
+#rk-shell .rk-card-body b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rk-shell .rk-card-body p { margin: 4px 0 6px; font-size: 12px; line-height: 1.6; color: var(--rk-mut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+#rk-shell .rk-card-foot { display: flex; align-items: center; gap: 4px; overflow: hidden; }
+#rk-shell .rk-card-foot small { color: var(--rk-faint); }
+#rk-shell .rk-card .rk-tag { background: var(--rk-bg); color: var(--rk-mut); }
+#rk-shell .rk-star { color: #e0a93b; font-size: 11px; margin-right: 5px; }
+/* 列表视图 */
+#rk-home .rk-grid.rk-view-list { grid-template-columns: 1fr; gap: 2px; margin: 0 -10px; }
+#rk-home .rk-view-list .rk-card { background: transparent; padding: 7px 10px; align-items: center; border-radius: var(--rk-r); }
+#rk-home .rk-view-list .rk-card:hover { background: var(--rk-hover); box-shadow: none; transform: none; }
+#rk-home .rk-view-list .rk-cover { width: 34px; height: 34px; border-radius: 50%; }
+#rk-home .rk-view-list .rk-card-body { flex-direction: row; align-items: center; gap: 14px; }
+#rk-home .rk-view-list .rk-card-body b { flex: none; width: 150px; font-size: 13.5px; }
+#rk-home .rk-view-list .rk-card-body p { margin: 0; -webkit-line-clamp: 1; }
+#rk-home .rk-view-list .rk-card-foot { flex: none; width: 250px; }
+#rk-home .rk-view-list .rk-tag { background: var(--rk-card); }
+
+/* ================= 6. 设置工作区 ================= */
+#rk-work .rk-favcard, #rk-work .rk-all, #rk-work .rk-box { background: var(--rk-card); border: 0; border-radius: var(--rk-r); margin-bottom: 12px; }
+#rk-work .rk-favcard { padding: 10px 16px 12px; }
+#rk-work .rk-favcard.rk-none .rk-fav { display: none; }
+#rk-work .rk-favcard:not(.rk-none) .rk-hint { display: none; }
+#rk-work .rk-pane.rk-editing .rk-favcard .rk-hint { display: block; }
+#rk-work .rk-favhead { display: flex; align-items: center; margin-bottom: 4px; }
+#rk-work .rk-favhead b { font-size: 14px; }
+#rk-work .rk-hint { margin: 2px 0 0; font-size: 12px; color: var(--rk-mut); }
+#rk-work .rk-fav { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; align-items: start; }
+#rk-work .rk-all > summary { padding: 11px 16px; cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 8px; }
+#rk-work .rk-all > summary::before { content: "\f054"; font: 900 10px "Font Awesome 6 Free"; color: var(--rk-mut); transition: transform .12s; }
+#rk-work .rk-all[open] > summary::before { transform: rotate(90deg); }
+#rk-work .rk-all[open] > summary { border-bottom: 1px solid var(--rk-line); }
+#rk-work .rk-all > .drawer-content { padding: 12px 16px 16px !important; }
+/* 搬进来的原生面板：去掉它原来"浮层"的那套定位 */
+#rk-shell .drawer-content {
+    display: block !important; position: static !important; width: auto !important; min-width: 0 !important; max-width: none !important; height: auto !important; max-height: none !important;
+    margin: 0 !important; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; transform: none !important; opacity: 1 !important; resize: none; z-index: auto;
+    clip-path: none !important; translate: none !important; transition: none !important; /* TauriTavern 用裁剪和位移来收起面板 */
+}
+#rk-shell .drawer-content > .drag-grabber, #rk-shell .drawer-content > [id$="_panel_pin_div"], #rk-shell #rm_button_panel_pin_div, #rk-shell #clickSlidersTips { display: none !important; }
+#rk-shell .drawer-content .scrollableInner { height: auto; overflow: visible; }
+#rk-char .rk-char-head { display: flex; align-items: center; height: var(--rk-hh); padding: 0 10px 0 16px; border-bottom: 1px solid var(--rk-line); font-size: 14.5px; flex: none; }
+#rk-char .rk-char-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; }
+/* 图钉 */
+html.rk .rk-pinnable { position: relative; }
+html.rk .rk-pin { display: none; position: absolute; right: 0; top: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--rk-line2); background: var(--rk-card); color: var(--rk-faint); font-size: 10px; cursor: pointer; z-index: 2; padding: 0; }
+html.rk .rk-pane.rk-editing .rk-pin { display: grid; place-items: center; }
+html.rk .rk-pane.rk-editing .rk-pinnable { outline: 1px dashed var(--rk-line2); outline-offset: 3px; border-radius: 6px; }
+html.rk .rk-pinned > .rk-pin { background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg); }
+/* 外观页 */
+#rk-work .rk-box { padding: 6px 16px 10px; }
+#rk-work .rk-box h4 { font-size: 14px; margin: 8px 0 6px; }
+#rk-work .rk-row { display: flex; align-items: center; gap: 16px; padding: 9px 0; border-top: 1px solid var(--rk-line); margin: 0; }
+#rk-work .rk-row b { display: block; font-weight: 500; }
+#rk-work .rk-range { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+#rk-work .rk-range input { width: 180px; margin: 0; }
+#rk-work .rk-range output { width: 56px; text-align: right; font-variant-numeric: tabular-nums; color: var(--rk-mut); }
+#rk-work .rk-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 4px 0 8px; }
+#rk-work .rk-theme { border: 1.5px solid var(--rk-line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#rk-work .rk-theme.on { border-color: var(--rk-acc); color: var(--rk-acc); font-weight: 600; }
+#rk-work .rk-swatch { display: flex; width: 100%; height: 44px; border-radius: 6px; overflow: hidden; border: 1px solid var(--rk-line); }
+#rk-work .rk-swatch i { flex: 1; } #rk-work .rk-swatch i:first-child { flex: .5; }
+.rk-theme[data-t="mist"] i:nth-child(1) { background: #eef1f5; } .rk-theme[data-t="mist"] i:nth-child(2) { background: #ffffff; } .rk-theme[data-t="mist"] i:nth-child(3) { background: #4b6ea9; }
+.rk-theme[data-t="paper"] i:nth-child(1) { background: #f2efe8; } .rk-theme[data-t="paper"] i:nth-child(2) { background: #fffdf9; } .rk-theme[data-t="paper"] i:nth-child(3) { background: #ae5f38; }
+.rk-theme[data-t="graphite"] i:nth-child(1) { background: #101113; } .rk-theme[data-t="graphite"] i:nth-child(2) { background: #17181b; } .rk-theme[data-t="graphite"] i:nth-child(3) { background: #e2946a; }
+html.rk input.rk-switch { -webkit-appearance: none; appearance: none; width: 34px !important; height: 20px !important; border-radius: 10px !important; background: var(--rk-faint) !important; border: 0 !important; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .12s; }
+html.rk input.rk-switch::before { clip-path: none !important; background: #fff !important; opacity: 1 !important; content: "" !important; position: absolute; left: 2px !important; top: 2px !important; width: 16px !important; height: 16px !important; border-radius: 50%; background: #fff; border: 0 !important; transform: none !important; transition: left .12s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+html.rk input.rk-switch:checked { background: var(--rk-acc) !important; }
+html.rk input.rk-switch:checked::before { left: 16px !important; }
+#rk-enable { position: fixed; left: 10px; bottom: 10px; z-index: 30000; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(128,128,128,.4); background: rgba(30,30,34,.85); color: #fff; font-size: 12px; cursor: pointer; }
+
+/* ================= 7. 原生聊天区 ================= */
+html.rk #sheld { position: fixed; left: var(--rk-lx); right: var(--rk-rx); top: var(--rk-ty); bottom: var(--rk-by); width: auto; height: auto; max-height: none; margin: 0; z-index: 36; border-radius: 0 0 14px 14px; overflow: hidden; }
+html.rk:not([data-rk-page="chat"]) #sheld { visibility: hidden; pointer-events: none; }
+html.rk #chat { max-height: none; border: 0; background: transparent; padding: 16px max(16px, calc((100% - var(--rk-col)) / 2)) 6px; }
+html.rk #chat .mes { padding: 10px 12px; margin: 1px 0; border: 0; border-radius: var(--rk-r); background: transparent; }
+html.rk #chat .mes[is_user="true"] { background: var(--rk-user); }
+html.rk #chat .mes .mesAvatarWrapper { min-width: 0; width: calc(var(--rk-avs) + 4px); padding: 0; margin-right: 10px; }
+html.rk #chat .mes .avatar, html.rk #chat .mes .avatar img { width: var(--rk-avs); height: var(--rk-avs); border-radius: 50%; box-shadow: none; border: 0; }
+html.rk #chat .mes .mesIDDisplay, html.rk #chat .mes .mes_timer, html.rk #chat .mes .tokenCounterDisplay { font-size: 10px; color: var(--rk-faint); opacity: 1; display: none; }
+html.rk.rk-show-id #chat .mes .mesIDDisplay { display: block; }
+html.rk #chat .mes .name_text { font-size: 13.5px; font-weight: 600; color: var(--rk-fg); }
+html.rk #chat .mes .timestamp { font-size: 11px; color: var(--rk-faint); }
+html.rk.rk-no-time #chat .mes .timestamp { display: none; }
+html.rk #chat .mes .mes_block { padding: 0; }
+html.rk #chat .mes .mes_text { padding: 2px 0 0; font-size: var(--rk-font); line-height: var(--rk-lh); color: var(--rk-fg); }
+html.rk #chat .mes .mes_text p { margin: 0 0 .55em; }
+html.rk #chat .mes .mes_text p:last-child { margin-bottom: 0; }
+html.rk #chat .mes .mes_text em, html.rk #chat .mes .mes_text i { font-style: normal; }
+html.rk #chat .mes .mes_text blockquote { margin: .5em 0; padding: 6px 12px; border: 0; border-left: 3px solid var(--rk-line2); border-radius: 0 8px 8px 0; background: var(--rk-card); color: var(--rk-mut); }
+html.rk code { background: var(--rk-soft); border: 0; border-radius: 5px; color: var(--rk-acc); padding: 1px 5px; font-size: .9em; }
+/* 消息上的按钮：平时只留"更多"和"编辑"，其余在点开"更多"后出现（酒馆原生行为），并且只在鼠标移上去或最后一条时显示 */
+html.rk #chat .mes .mes_buttons { opacity: 0; transition: opacity .12s; gap: 2px; }
+html.rk #chat .mes:hover .mes_buttons, html.rk #chat .mes.last_mes .mes_buttons { opacity: 1; }
+html.rk #chat .mes .mes_button { color: var(--rk-faint); font-size: 13px; padding: 3px 5px; border-radius: 6px; opacity: 1; filter: none; }
+html.rk #chat .mes .mes_button:hover { background: var(--rk-card); color: var(--rk-acc); }
+html.rk #chat .mes .swipe_left, html.rk #chat .mes .swipe_right, html.rk #chat .mes .swipes-counter { color: var(--rk-faint); opacity: 1; font-size: 12px; }
+html.rk #chat .mes .mes_reasoning_details { margin: 4px 0 6px; border: 1px solid var(--rk-line); border-radius: 9px; background: var(--rk-card); padding: 0; }
+html.rk #chat .mes .mes_reasoning_summary { padding: 4px 8px; }
+html.rk #chat .mes .mes_reasoning_header { background: transparent; border: 0; padding: 0; font-size: 12px; color: var(--rk-mut); gap: 6px; }
+html.rk #chat .mes .mes_reasoning_arrow { position: static; font-size: 10px; }
+html.rk #chat .mes .mes_reasoning { border: 0; border-top: 1px dashed var(--rk-line); margin: 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.7; color: var(--rk-mut); }
+
+/* ================= 8. 原生输入栏 ================= */
+html.rk #form_sheld { width: auto; margin: 0; padding: 4px max(16px, calc((100% - var(--rk-col)) / 2)) 14px; }
+html.rk #send_form { border: 1px solid var(--rk-line2); border-radius: calc(var(--rk-r) + 4px); background: var(--rk-bg); box-shadow: 0 1px 2px rgba(var(--rk-shadow), .05), 0 8px 24px rgba(var(--rk-shadow), .08); padding: 4px 6px; min-height: 0; }
+html.rk #send_form:focus-within { border-color: var(--rk-acc); }
+html.rk #send_textarea { font-size: var(--rk-font); line-height: 1.6; padding: 8px 6px; color: var(--rk-fg); background: transparent; border: 0; outline: 0; }
+html.rk #send_textarea::placeholder { color: var(--rk-faint); }
+html.rk #leftSendForm, html.rk #rightSendForm { gap: 2px; align-items: center; flex-direction: row; flex-wrap: nowrap; }
+html.rk #leftSendForm > div, html.rk #rightSendForm > div { font-size: 15px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--rk-mut); opacity: 1; filter: none; padding: 0; }
+html.rk #leftSendForm > div:hover, html.rk #rightSendForm > div:hover { background: var(--rk-hover); color: var(--rk-fg); }
+html.rk #rightSendForm > #send_but { background: var(--rk-acc); color: var(--rk-acc-fg); }
+html.rk #rightSendForm > div[style*="display: none"], html.rk #leftSendForm > div[style*="display: none"], html.rk #rightSendForm > .displayNone { display: none; }
+html.rk #qr--bar { border: 0; padding: 4px 4px 6px; margin: 0; border-bottom: 1px solid var(--rk-line); width: 100%; background: transparent; }
+html.rk #qr--bar .qr--buttons { gap: 6px; justify-content: flex-start; }
+html.rk #qr--bar .qr--button { border: 1px solid var(--rk-line2); border-radius: 999px; background: var(--rk-hover); color: var(--rk-mut); font-size: 12px; padding: 2px 11px; margin: 0; min-height: 0; }
+html.rk #qr--bar .qr--button:hover { border-color: var(--rk-acc); color: var(--rk-acc); }
+
+/* ================= 9. 原生控件统一样式（面板、菜单、弹窗里的） ================= */
+html.rk .drawer-content, html.rk .popup, html.rk #options, html.rk #extensionsMenu { font-size: 13px; color: var(--rk-fg); }
+html.rk .drawer-content h3 { font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
+html.rk .drawer-content h4 { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+html.rk .drawer-content hr, html.rk .popup hr { border: 0; height: 1px; background: var(--rk-line); background-image: none; margin: 10px 0; }
+html.rk .menu_button { background: var(--rk-bg); border: 1px solid var(--rk-line2); border-radius: 8px; color: var(--rk-fg); font-size: 13px; padding: 4px 10px; min-height: 30px; filter: none; box-shadow: none; }
+html.rk .menu_button:hover { border-color: var(--rk-acc); color: var(--rk-acc); filter: none; background: var(--rk-card); }
+html.rk .text_pole, html.rk select, html.rk .drawer-content input[type="text"], html.rk .drawer-content input[type="number"], html.rk .drawer-content input[type="search"], html.rk textarea.text_pole {
+    background: var(--rk-bg); border: 1px solid var(--rk-line2); border-radius: 8px; color: var(--rk-fg); font-size: 13px; padding: 5px 9px; box-shadow: none;
+}
+html.rk .text_pole:focus, html.rk select:focus { border-color: var(--rk-acc); outline: 0; }
+html.rk select { min-height: 30px; }
+html.rk input[type="range"] { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: var(--rk-line2); border: 0; box-shadow: none; }
+html.rk input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--rk-acc); box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: pointer; }
+html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only) { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--rk-faint); background: var(--rk-card); box-shadow: none; filter: none; transform: none; flex: none; position: relative; }
+html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only):checked { background: var(--rk-acc); border-color: var(--rk-acc); }
+html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only):checked::before { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--rk-acc-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); background: none; clip-path: none; box-shadow: none; }
+html.rk .inline-drawer { border: 1px solid var(--rk-line); border-radius: 10px; background: var(--rk-panel); margin: 6px 0; padding: 0 10px; }
+html.rk .inline-drawer-header { background: transparent; border: 0; padding: 7px 0; font-size: 13px; }
+html.rk .inline-drawer-icon { color: var(--rk-faint); font-size: 13px; }
+html.rk .range-block { margin: 8px 0; }
+html.rk .range-block-title { font-size: 12.5px; color: var(--rk-fg); text-align: left; }
+html.rk .standoutHeader { background: var(--rk-hover); border-radius: 8px; }
+html.rk .character_select, html.rk .group_select { border: 0; border-radius: 10px; padding: 6px 8px; margin: 0; background: transparent; gap: 10px; }
+html.rk .character_select:hover, html.rk .group_select:hover { background: var(--rk-hover); }
+html.rk .character_select .avatar, html.rk .character_select .avatar img { width: 38px; height: 38px; border-radius: 50%; border: 0; box-shadow: none; }
+html.rk .tag { border-radius: 999px; border: 0; background: var(--rk-soft); color: var(--rk-acc); font-size: 11px; padding: 1px 8px; box-shadow: none; }
+html.rk #options, html.rk #extensionsMenu { background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: var(--rk-r); box-shadow: 0 10px 30px rgba(var(--rk-shadow), .18); padding: 5px; }
+html.rk #options .options-content > a, html.rk #extensionsMenu .list-group-item { border-radius: 8px; padding: 6px 10px; color: var(--rk-fg); font-size: 13px; border: 0; }
+html.rk #options .options-content > a:hover, html.rk #extensionsMenu .list-group-item:hover { background: var(--rk-soft); color: var(--rk-acc); }
+html.rk #options hr { display: none; }
+html.rk dialog.popup { background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: 16px; box-shadow: 0 20px 60px rgba(var(--rk-shadow), .25); padding: 16px 20px; color: var(--rk-fg); }
+html.rk dialog.popup .popup-button-ok { background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg); }
+
+/* ================= 10. 外观选项 ================= */
+html.rk.rk-compact #chat .mes { padding: 6px 10px; margin: 0; }
+html.rk.rk-compact #chat .mes .mes_text { line-height: 1.65; }
+html.rk[data-rk-avatar="square"] #chat .mes .avatar, html.rk[data-rk-avatar="square"] #chat .mes .avatar img { border-radius: 9px; }
+html.rk[data-rk-avatar="none"] #chat .mes .mesAvatarWrapper { display: none; }
+/* 气泡：自己的消息靠右 */
+html.rk[data-rk-msg="bubble"] #chat .mes { width: fit-content; max-width: 82%; background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: 16px 16px 16px 5px; margin: 5px 0; }
+html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] { align-self: flex-end; background: var(--rk-acc); border-color: var(--rk-acc); border-radius: 16px 16px 5px 16px; }
+html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] :is(.mes_text, .name_text, .timestamp, .mes_button, .mes_text q, .mes_text em) { color: var(--rk-acc-fg); }
+html.rk[data-rk-msg="bubble"] #chat .mes[is_user="true"] .mesAvatarWrapper { display: none; }
+/* 聊天背景图 */
+html.rk.rk-bg #bg1, html.rk.rk-bg #bg_custom { display: block; left: var(--rk-lx); top: var(--rk-ty); right: var(--rk-rx); bottom: var(--rk-by); width: auto; height: auto; border-radius: 0 0 14px 14px; z-index: 35; }
+html.rk.rk-bg #chat .mes { background: color-mix(in srgb, var(--rk-card) 88%, transparent); }
+
+/* 布局与显示选项 */
+html.rk.rk-head-compact { --rk-hh: 42px; }
+html.rk.rk-no-qr #qr--bar { display: none; }
+html.rk.rk-plain-quote { --SmartThemeQuoteColor: var(--rk-fg) !important; }
+html.rk.rk-buttons-always #chat .mes .mes_buttons { opacity: 1; }
+html.rk.rk-no-anim *, html.rk.rk-no-anim *::before, html.rk.rk-no-anim *::after { transition: none !important; animation: none !important; }
+@media (min-width: 901px) {
+    html.rk-side-right { --rk-left: var(--rk-g); --rk-right: var(--rk-sw); }
+    html.rk-side-right.rk-side-off { --rk-right: var(--rk-g); }
+    html.rk-side-right #rk-side { left: auto; right: 0; }
+    html.rk-side-right.rk-side-off #rk-side { transform: translateX(100%); }
+    html.rk-side-right #rk-char { right: auto; left: var(--rk-g); }
+}
+/* 设置页里的小部件 */
+#rk-work .rk-boxhead { display: flex; align-items: center; justify-content: space-between; }
+#rk-work .rk-box > .rk-hint { margin: 0 0 6px; }
+#rk-work .rk-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; padding: 4px 0 8px; }
+#rk-work .rk-color { display: flex; align-items: center; gap: 10px; padding: 5px 0; margin: 0; cursor: pointer; }
+#rk-work .rk-color b { display: block; font-weight: 500; }
+#rk-work .rk-color input[type="color"] { width: 34px; height: 34px; padding: 0; border: 1px solid var(--rk-line2); border-radius: 9px; background: none; cursor: pointer; flex: none; overflow: hidden; }
+#rk-work .rk-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+#rk-work .rk-color input[type="color"]::-webkit-color-swatch { border: 0; }
+#rk-work .rk-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--rk-acc); margin-left: 6px; vertical-align: middle; }
+#rk-shell .rk-btn[disabled] { opacity: .45; pointer-events: none; }
+
+/* 动画：全部只动透明度和位移，不动宽高和位置，所以不会引起重新排版 */
+@keyframes rk-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rk-slide { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes rk-pop { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+#rk-shell .rk-enter > .rk-wrap { animation: rk-in .24s cubic-bezier(.2, .7, .2, 1) both; }
+html.rk #chat.rk-enter { animation: rk-fade .2s ease both; }
+#rk-shell.rk-char-open #rk-char { animation: rk-slide .24s cubic-bezier(.2, .7, .2, 1) both; }
+#rk-shell.rk-side-open #rk-scrim { animation: rk-fade .18s ease both; }
+html.rk-immersive #rk-immersive-bar { animation: rk-pop .22s cubic-bezier(.2, .7, .2, 1) both; }
+html.rk #options[style*="display: flex"], html.rk #extensionsMenu[style*="display: flex"], html.rk dialog.popup[open] { animation: rk-pop .16s cubic-bezier(.2, .7, .2, 1) both; }
+/* 按下去有一点回弹 */
+#rk-shell :is(.rk-btn, .rk-ib, .rk-nav, .rk-chat, .rk-card, .rk-rowitem, .rk-hero, .rk-theme) { transition-property: background, color, box-shadow, transform, filter; transition-duration: .14s; }
+#rk-shell :is(.rk-btn, .rk-ib, .rk-nav, .rk-chat, .rk-rowitem, .rk-theme):active { transform: scale(.97); }
+#rk-shell :is(.rk-card, .rk-hero):active { transform: scale(.985); }
+html.rk #rightSendForm > #send_but { transition: transform .12s, filter .12s; }
+html.rk #rightSendForm > #send_but:active { transform: scale(.9); }
+html.rk #chat .mes .mes_button, html.rk #qr--bar .qr--button { transition: background .12s, color .12s, border-color .12s, transform .1s; }
+html.rk #qr--bar .qr--button:active { transform: scale(.95); }
+/* 触屏上没有"鼠标移上去"，不要留下浮起的卡片 */
+@media (hover: none) { #rk-shell .rk-card:hover, #rk-shell .rk-hero:hover { transform: none; box-shadow: none; background: var(--rk-card); } }
+/* 系统里开了"减少动态效果"的，跟着关掉 */
+@media (prefers-reduced-motion: reduce) { html.rk *, html.rk *::before, html.rk *::after { transition: none !important; animation: none !important; } }
+/* 长聊天加速：屏幕外的消息跳过排版和绘制，尺寸用上次实际量到的 */
+html.rk.rk-fast-chat #chat .mes:not(.last_mes) { content-visibility: auto; contain-intrinsic-size: auto 140px; }
+.rk-sentinel { height: 1px; grid-column: 1 / -1; }
+
+/* ================= 11. 只看正文 ================= */
+html.rk-immersive { --rk-sw: 0px; --rk-hh: 0px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }
+html.rk-immersive #rk-sheet, html.rk-immersive #sheld { border-radius: 0; box-shadow: none; }
+html.rk-immersive #rk-side, html.rk-immersive #rk-head { display: none; }
+html.rk-immersive:not(.rk-immersive-input) #form_sheld { display: none; }
+html.rk-immersive #chat .mes .mes_buttons { display: none; }
+html.rk-immersive #rk-immersive-bar { display: flex; position: fixed; right: 14px; bottom: 14px; z-index: 46; gap: 2px; padding: 3px; border-radius: 999px; background: var(--rk-card); border: 1px solid var(--rk-line); box-shadow: 0 4px 16px rgba(var(--rk-shadow), .18); opacity: .55; transition: opacity .15s; }
+html.rk-immersive #rk-immersive-bar:hover { opacity: 1; }
+html.rk-immersive.rk-immersive-input #rk-immersive-bar { bottom: auto; top: 14px; }
+#rk-immersive-bar button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--rk-mut); }
+#rk-immersive-bar button:hover { background: var(--rk-hover); color: var(--rk-fg); }
+
+/* ================= 12. 手机和窄屏 ================= */
+@media (max-width: 900px) {
+    html.rk { --rk-sw: 0px; --rk-hh: 48px; --rk-g: 0px; --rk-left: 0px; --rk-right: 0px; }
+    #rk-sheet, html.rk #sheld, #rk-home, #rk-work { border-radius: 0; box-shadow: none; }
+    #rk-side { width: min(300px, 84vw); transform: translateX(-100%); background: var(--rk-side); }
+    #rk-char { inset: 0; border-radius: 0; }
+    #rk-home h2 { font-size: 19px; }
+    #rk-shell .rk-hero { padding: 12px; gap: 12px; }
+    #rk-shell .rk-hero .rk-av { width: 46px; height: 46px; }
+    #rk-shell .rk-hero .rk-go { display: none; }
+    #rk-home .rk-rows, #rk-home .rk-grid.rk-view-list { margin: 0 -6px; }
+    #rk-shell.rk-side-open #rk-side { transform: none; box-shadow: 8px 0 30px rgba(var(--rk-shadow), .2); }
+    #rk-shell.rk-side-open #rk-scrim { display: block; position: fixed; inset: 0; z-index: 41; background: rgba(0, 0, 0, .3); }
+    html.rk #rk-shell .rk-menu { display: grid !important; }
+    #rk-side .rk-brand .rk-ib { display: none; }
+    #rk-head { padding: 0 8px 0 10px; gap: 6px; }
+    #rk-char { width: 100vw; }
+    .rk-wrap { padding: 14px 14px 30px; }
+    #rk-home .rk-grid { grid-template-columns: 1fr; gap: 8px; }
+    #rk-home .rk-grid.rk-view-list { gap: 0; }
+    #rk-shell .rk-count { display: none; }
+    #rk-shell .rk-rowitem { padding: 9px 6px; gap: 10px; }
+    #rk-home .rk-view-list .rk-card-body { flex-direction: column; align-items: stretch; gap: 0; }
+    #rk-home .rk-view-list .rk-card-body b { width: auto; }
+    #rk-home .rk-view-list .rk-card-foot { display: none; }
+    #rk-home .rk-tools { flex-wrap: wrap; }
+    #rk-home .rk-tools input { flex-basis: 100%; }
+    #rk-shell .rk-cover { width: 52px; height: 70px; }
+    #rk-work .rk-fav { grid-template-columns: 1fr; }
+    #rk-work .rk-range input { width: 110px; }
+    #rk-work .rk-row { gap: 10px; }
+    html.rk #chat { padding: 8px 6px 4px; }
+    html.rk #chat .mes { padding: 8px; }
+    html.rk #chat .mes .mes_buttons { opacity: 1; }
+    html.rk #form_sheld { padding: 2px 8px 8px; }
+    html.rk[data-rk-msg="bubble"] #chat .mes { max-width: 92%; }
+}
+
+/* 原生面板里绝对定位的帮助链接，放回正常位置 */
+#rk-shell .drawer-content .topRightInset { position: static; float: right; }

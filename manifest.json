@@ -1,0 +1,12 @@
+{
+    "display_name": "酒馆新界面",
+    "loading_order": 1,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "yanny0616-glitch",
+    "version": "0.1.0",
+    "homePage": "https://github.com/yanny0616-glitch/tavern-redo",
+    "auto_update": true
+}

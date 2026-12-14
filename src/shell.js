@@ -1,0 +1,583 @@
+// 新界面外壳。思路：
+//   - 侧栏、首页、页头、设置工作区是扩展自己画的；
+//   - 聊天消息区和输入栏用酒馆原生的（只换样式），保证其他扩展、正则、脚本照常工作；
+//   - 酒馆原来的各个设置面板整块搬进"设置工作区"重新归类，功能还是酒馆自己的；
+//   - 所有操作通过酒馆公开的接口或点它自己的按钮完成，不改酒馆的数据。
+// 关掉扩展（或点"切回原版界面"）时，搬走的面板全部放回原位。
+
+const KEY = 'tavernRedo';
+const DEFAULTS = {
+    enabled: true,
+    theme: 'mist',        // mist 雾蓝 | paper 暖白 | graphite 石墨
+    font: 14.5,           // 聊天字号 px
+    col: 820,             // 聊天栏宽度 px
+    msg: 'flat',          // flat 平铺 | bubble 气泡
+    avatar: 'round',      // round | square | none
+    showTime: true,
+    showId: false,
+    compact: false,
+    background: false,    // 显示酒馆的聊天背景图
+    side: true,           // 侧栏展开
+    sort: 'recent',
+    start: 'recent',      // 进入酒馆时：recent 最近聊天 | last 直接回到上次聊天 | home 角色
+    colors: {},           // 自己改过的颜色，键见 COLORS；空表示用所选风格的默认色
+    zoom: 100,            // 新界面整体大小 %
+    sideW: 252,           // 侧栏宽度 px
+    sidePos: 'left',      // 侧栏位置 left | right
+    headCompact: false,   // 页头用矮一点的
+    radius: 12,           // 圆角 px
+    workW: 860,           // 设置页内容宽度 px
+    lh: 1.8,              // 聊天行距
+    avatarSize: 36,       // 聊天头像大小 px
+    quoteColor: true,     // 对话引号里的文字用强调色
+    qr: true,             // 显示快捷回复条
+    msgButtons: 'hover',  // 消息按钮：hover 鼠标移上去才显示 | always 一直显示
+    anim: true,           // 过渡动画
+    fastChat: false,      // 长聊天加速（实验）：屏幕外的消息不参与排版
+    sideList: true,       // 侧栏显示"继续聊天"
+    sideCount: 30,        // 侧栏最多列几条
+    view: 'card',         // 角色页视图：card 卡片 | list 列表
+    // 每个面板里放进"常用"的选项（值是控件所在块或控件的 id），用户可以自己增减
+    pins: {
+        'left-nav-panel': ['openai_api-presets', 'temp_openai', 'openai_max_tokens', 'openai_max_context', 'stream_toggle'],
+    },
+    allOpen: {},          // 每个面板"全部选项"是否展开
+};
+
+const THEMES = [['mist', '雾蓝'], ['paper', '暖白'], ['graphite', '石墨']];
+// 可以自己改的颜色：[设置键, 名称, 说明]
+const COLORS = [['acc', '主色', '按钮、选中项、链接'], ['bg', '页面背景', ''], ['side', '侧栏背景', ''], ['card', '卡片和输入框', ''], ['fg', '文字', ''], ['mut', '次要文字', '时间、说明'], ['quote', '对话文字', '引号里的话'], ['user', '自己的消息底色', '']];
+
+// 设置工作区：把酒馆的九个面板归成三组。['look'] 是扩展自己的外观页。
+const GROUPS = {
+    world: { title: '世界书', icon: 'fa-book-atlas', panes: [['WorldInfo', '世界书']] },
+    model: { title: '预设与接口', icon: 'fa-sliders', panes: [['left-nav-panel', '预设'], ['rm_api_block', '接口连接'], ['AdvancedFormatting', '格式']] },
+    settings: { title: '设置', icon: 'fa-gear', panes: [['look', '外观'], ['layout', '布局'], ['chatlook', '聊天显示'], ['startup', '启动与其他'], ['user-settings-block', '酒馆选项'], ['PersonaManagement', '用户身份'], ['Backgrounds', '背景'], ['rm_extensions_block', '扩展']] },
+};
+
+const ctx = () => globalThis.SillyTavern.getContext();
+let S;                       // 当前设置
+let root;                    // #rk-shell
+let page = 'recent';         // recent | home | chat | world | model | settings
+let recents = null;          // 最近的聊天记录；null 表示还没读到
+let tab = {};                // 每组当前的分页
+let filter = { q: '', tag: null };
+const OWN = ['look', 'layout', 'chatlook', 'startup'];   // 扩展自己的设置页
+const startPage = () => (S.start === 'home' ? 'home' : 'recent');
+const BATCH = 60;            // 角色列表一次画多少个，滚到底再画下一批
+let autoOpened = false;      // “回到上次聊天”只在启动时做一次
+const moved = [];            // [节点, 占位注释]，用于还原
+const listeners = [];
+
+// ---------- 小工具 ----------
+function h(spec, props, ...kids) {
+    const [tagCls, id] = spec.split('#');
+    const [tag, ...cls] = tagCls.split('.');
+    const n = document.createElement(tag || 'div');
+    if (cls.length) n.className = cls.join(' ');
+    if (id) n.id = id;
+    if (props && (typeof props !== 'object' || props instanceof Node || Array.isArray(props))) { kids.unshift(props); props = null; }
+    for (const [k, v] of Object.entries(props || {})) {
+        if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else if (k === 'data') Object.assign(n.dataset, v);
+        else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+    }
+    n.append(...kids.flat().filter(k => k != null && k !== false));
+    return n;
+}
+// 外壳自己的图标：细线条，和酒馆自带的粗实心图标区分开。没有画的就退回酒馆的图标字体。
+const ICONS = {
+    'fa-wine-glass': 'M8 3h8l-.5 5a3.5 3.5 0 0 1-7 0zM12 12v7M8.5 20h7', 'fa-angles-left': 'M12 6l-6 6 6 6M18 6l-6 6 6 6',
+    'fa-clock-rotate-left': 'M12 7.5V12l3 2M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4 5v3.5h3.5',
+    'fa-address-book': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
+    'fa-book-atlas': 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6', 'fa-sliders': 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
+    'fa-gear': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
+    'fa-expand': 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'fa-compress': 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', 'fa-right-from-bracket': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+    'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
+    'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
+    'fa-file-import': 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5', 'fa-table-cells-large': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    'fa-list': 'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01', 'fa-keyboard': 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8',
+    'fa-user': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6', 'fa-users': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
+    'fa-face-smile': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8',
+    'fa-wand-magic-sparkles': 'M5 19L16 8M14 6l4 4M18 3v3M20 5h-3M6 5v2M7 6H5', 'fa-thumbtack': 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
+};
+function icon(name) {
+    if (!ICONS[name]) return h(`i.fa-solid.${name}`);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'rk-i'); svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.append(path);
+    return svg;
+}
+const click = sel => { const all = document.querySelectorAll(sel); all[all.length - 1]?.click(); };
+const save = () => { ctx().extensionSettings[KEY] = S; ctx().saveSettingsDebounced(); };
+
+function relocate(node, target) {
+    if (!moved.some(m => m[0] === node)) {
+        const mark = document.createComment('rk');
+        node.before(mark);
+        moved.push([node, mark]);
+    }
+    target.append(node);
+}
+function restore(node) {
+    const i = moved.findIndex(m => m[0] === node);
+    if (i < 0) return;
+    moved[i][1].replaceWith(node);
+    moved.splice(i, 1);
+}
+
+// ---------- 外观设置落到页面上 ----------
+const hexOf = v => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = v.trim(); return c.fillStyle.startsWith('#') ? c.fillStyle : '#000000'; };
+const isDark = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 150; };
+function applyLook() {
+    const el = document.documentElement;
+    el.classList.add('rk');
+    el.dataset.rkTheme = S.theme;
+    el.dataset.rkMsg = S.msg;
+    el.dataset.rkAvatar = S.avatar;
+    el.dataset.rkPage = page;
+    const flags = { 'rk-compact': S.compact, 'rk-no-time': !S.showTime, 'rk-show-id': S.showId, 'rk-bg': S.background, 'rk-side-off': !S.side, 'rk-side-right': S.sidePos === 'right',
+        'rk-head-compact': S.headCompact, 'rk-no-qr': !S.qr, 'rk-plain-quote': !S.quoteColor, 'rk-no-anim': !S.anim, 'rk-fast-chat': S.fastChat, 'rk-buttons-always': S.msgButtons === 'always' };
+    for (const [cls, on] of Object.entries(flags)) el.classList.toggle(cls, !!on);
+    const vars = { '--rk-font': S.font + 'px', '--rk-col': S.col + 'px', '--rk-zoom': S.zoom / 100, '--rk-sw-on': S.sideW + 'px', '--rk-r': S.radius + 'px', '--rk-work': S.workW + 'px', '--rk-lh': S.lh, '--rk-avs': S.avatarSize + 'px' };
+    for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+    // 自己改过的颜色盖在所选风格上面
+    for (const [key] of COLORS) { if (S.colors[key]) el.style.setProperty(`--rk-${key}`, S.colors[key]); else el.style.removeProperty(`--rk-${key}`); }
+    if (S.colors.acc) el.style.setProperty('--rk-acc-fg', isDark(S.colors.acc) ? '#ffffff' : '#1a1a1a'); else el.style.removeProperty('--rk-acc-fg');
+}
+
+// ---------- 数据：角色 ----------
+function characters() {
+    const c = ctx();
+    const tagName = Object.fromEntries((c.tags || []).map(t => [t.id, t.name]));
+    const list = (c.characters || []).map((ch, i) => ({
+        kind: 'char', id: i, name: ch.name, avatar: c.getThumbnailUrl('avatar', ch.avatar),
+        desc: ch.data?.creator_notes || ch.creatorcomment || ch.description || '',
+        last: Number(ch.date_last_chat) || 0, fav: ch.fav === true || ch.fav === 'true',
+        tags: ((c.tagMap || {})[ch.avatar] || []).map(id => tagName[id]).filter(Boolean),
+    }));
+    for (const g of c.groups || []) {
+        list.push({ kind: 'group', id: g.id, name: g.name, avatar: null, desc: `群聊 · ${g.members?.length || 0} 人`, last: Number(g.date_last_chat) || 0, fav: !!g.fav, tags: [] });
+    }
+    return list;
+}
+let recentTimer;
+const loadRecentsSoon = () => { clearTimeout(recentTimer); recentTimer = setTimeout(loadRecents, 1500); };
+// 最近的聊天记录：和酒馆欢迎页用的是同一个接口，每条是"某个角色的某一次聊天"
+async function loadRecents() {
+    const c = ctx();
+    try {
+        const res = await fetch('/api/chats/recent', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ max: 40, pinned: [] }), cache: 'no-cache' });
+        const data = res.ok ? await res.json() : [];
+        const when = ts => { const m = c.timestampToMoment?.(ts); const v = m?.valueOf?.(); return Number.isFinite(v) ? v : (Date.parse(ts) || 0); };
+        recents = (Array.isArray(data) ? data : []).map(r => {
+            const id = r.group ? null : (c.characters || []).findIndex(x => x.avatar === r.avatar);
+            const group = r.group ? (c.groups || []).find(g => g.id === r.group) : null;
+            if (!group && (id === null || id < 0)) return null;
+            return {
+                kind: group ? 'group' : 'char', id: group ? group.id : id, name: group ? group.name : c.characters[id].name,
+                avatar: group ? null : c.getThumbnailUrl('avatar', r.avatar), chat: String(r.file_name || '').replace(/\.jsonl$/, ''),
+                text: String(r.mes || '').replace(/<[^>]+>/g, ' ').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(), count: Number(r.chat_items) || 0, last: when(r.last_mes),
+            };
+        }).filter(Boolean).sort((a, b) => b.last - a.last);
+    } catch (err) {
+        console.warn('[酒馆新界面] 读取最近聊天失败', err);
+        recents = [];
+    }
+    if (root && S.start === 'last' && !autoOpened && !current() && recents[0]) { autoOpened = true; openChat(recents[0]); return; }
+    autoOpened = true;
+    if (root) { renderSide(); if (page === 'recent') renderRecent(); }
+}
+// 打开某一次聊天（不是角色当前的聊天）
+function openChat(r) {
+    const c = ctx();
+    if (r.kind === 'group') c.openGroupChat(r.id, r.chat); else c.selectCharacterById(r.id, { chatFile: r.chat });
+    if (window.matchMedia('(max-width: 900px)').matches) root.classList.remove('rk-side-open');
+}
+
+function current() {
+    const c = ctx();
+    if (c.groupId) return { kind: 'group', id: c.groupId };
+    if (c.characterId !== undefined && c.characterId !== null && c.characterId !== '') return { kind: 'char', id: Number(c.characterId) };
+    return null;
+}
+function open(item) {
+    const c = ctx();
+    if (item.kind === 'group') c.openGroupChat(item.id); else c.selectCharacterById(item.id);
+    if (window.matchMedia('(max-width: 900px)').matches) root.classList.remove('rk-side-open');
+}
+const avatarEl = (item, cls = 'rk-av') => item.avatar ? h(`img.${cls}`, { src: item.avatar, alt: '', loading: 'lazy', decoding: 'async' }) : h(`div.${cls}.rk-av-none`, icon(item.kind === 'group' ? 'fa-users' : 'fa-user'));
+function ago(ts) {
+    if (!ts) return '';
+    const d = (Date.now() - ts) / 60000;
+    if (d < 1) return '刚刚';
+    if (d < 60) return `${Math.floor(d)} 分钟前`;
+    if (d < 1440) return `${Math.floor(d / 60)} 小时前`;
+    if (d < 43200) return `${Math.floor(d / 1440)} 天前`;
+    return new Date(ts).toLocaleDateString();
+}
+
+// ---------- 侧栏 ----------
+function renderSide() {
+    const side = root.querySelector('#rk-side');
+    const cur = current();
+    const curChat = ctx().getCurrentChatId?.();
+    const list = recents || [];
+    const nav = (id, label, ic) => h('button.rk-nav', { class: `rk-nav${page === id ? ' on' : ''}`, onclick: () => go(id) }, icon(ic), h('span', label));
+    side.replaceChildren(
+        h('div.rk-brand', h('div.rk-logo', icon('fa-wine-glass')), h('b', '酒馆'), h('button.rk-ib', { title: '收起侧栏', onclick: () => toggleSide() }, icon('fa-angles-left'))),
+        h('nav', nav('recent', '最近聊天', 'fa-clock-rotate-left'), nav('home', '角色', 'fa-address-book'), nav('world', '世界书', 'fa-book-atlas'), nav('model', '预设与接口', 'fa-sliders'), nav('settings', '设置', 'fa-gear')),
+        S.sideList ? h('div.rk-sec', '继续聊天') : h('div.rk-grow'),
+        S.sideList && h('div.rk-recent', list.length ? list.slice(0, S.sideCount).map(r => h('button.rk-chat', { class: `rk-chat${cur && cur.kind === r.kind && cur.id === r.id && curChat === r.chat ? ' on' : ''}`, title: r.chat, onclick: () => openChat(r) },
+            avatarEl(r), h('span.rk-grow', h('b', r.name), h('small', ago(r.last))))) : h('div.rk-empty', recents ? '还没有聊天记录' : '正在读取…')),
+        h('div.rk-me', h('span.rk-grow', icon('fa-face-smile'), ' ', ctx().name1 || '用户'),
+            h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')),
+            h('button.rk-ib', { title: '切回原版界面', onclick: () => setEnabled(false) }, icon('fa-right-from-bracket'))),
+    );
+}
+function toggleSide() {
+    if (window.matchMedia('(max-width: 900px)').matches) { root.classList.toggle('rk-side-open'); return; }
+    S.side = !S.side; save(); applyLook();
+}
+// 只看正文：侧栏、页头、输入栏全部收起，只留聊天内容；右下角留一个小把手，可以临时叫出输入栏或退出
+function fullscreen() {
+    const el = document.documentElement;
+    const on = el.classList.toggle('rk-immersive');
+    el.classList.remove('rk-immersive-input');
+    if (on && page !== 'chat' && current()) go('chat');
+}
+
+// ---------- 页头 ----------
+function renderHead() {
+    const head = root.querySelector('#rk-head');
+    const menu = h('button.rk-ib.rk-menu', { title: '侧栏', onclick: toggleSide }, icon('fa-bars'));
+    if (page === 'chat') {
+        const c = ctx();
+        const cur = current();
+        const item = characters().find(x => cur && x.kind === cur.kind && x.id === cur.id) || { name: c.name2 || '', kind: 'char' };
+        const act = (title, ic, fn) => h('button.rk-ib', { title, onclick: fn }, icon(ic));
+        head.replaceChildren(menu, avatarEl(item, 'rk-av'), h('div.rk-grow', h('b', item.name), h('small', `${(c.chat || []).length} 条消息`)),
+            act('聊天记录', 'fa-clock-rotate-left', () => click('#option_select_chat')),
+            act('开新聊天', 'fa-plus', () => click('#option_start_new_chat')),
+            act('角色资料', 'fa-id-card', () => toggleChar(true)),
+            act('只看正文', 'fa-expand', fullscreen),
+            act('关闭聊天', 'fa-xmark', () => click('#option_close_chat')));
+        return;
+    }
+    if (page === 'home' || page === 'recent') {
+        head.replaceChildren(menu, h('div.rk-grow', h('b', page === 'home' ? '角色' : '最近聊天')),
+            h('button.rk-btn', { onclick: () => click('#character_import_button') }, icon('fa-file-import'), '导入'),
+            h('button.rk-btn.primary', { onclick: () => { toggleChar(false); click('#rm_button_create'); } }, icon('fa-plus'), '新建角色'));
+        return;
+    }
+    const g = GROUPS[page];
+    head.replaceChildren(menu, h('div', h('b', g.title)),
+        h('div.rk-tabs.rk-grow', g.panes.length > 1 ? g.panes.map(([id, label]) => h('button', { class: tab[page] === id ? 'on' : '', onclick: () => { tab[page] = id; render(); enter(); } }, label)) : null),
+        h('button.rk-ib', { title: '只看正文', onclick: fullscreen }, icon('fa-expand')));
+}
+
+// ---------- 首页：角色 ----------
+function renderHome() {
+    const home = root.querySelector('#rk-home');
+    const all = characters();
+    const tags = [...new Set(all.flatMap(c => c.tags))].slice(0, 24);
+    const q = filter.q.trim().toLowerCase();
+    let list = all.filter(c => (!q || c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q)) && (!filter.tag || (filter.tag === '★' ? c.fav : c.tags.includes(filter.tag))));
+    list.sort(S.sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'zh') : (a, b) => (b.fav - a.fav) || (b.last - a.last));
+    const chip = (label, value) => h('button', { class: filter.tag === value ? 'on' : '', onclick: () => { filter.tag = value; renderHome(); } }, label);
+    let timer;
+    const search = h('input.rk-input', { type: 'search', placeholder: `搜索 ${all.length} 个角色`, value: filter.q, oninput: e => { filter.q = e.target.value; clearTimeout(timer); timer = setTimeout(renderGrid, 120); } });
+    const grid = h('div.rk-grid', { class: `rk-grid rk-view-${S.view}` });
+    const viewBtn = (v, ic, title) => h('button', { type: 'button', title, class: S.view === v ? 'on' : '', onclick: () => { S.view = v; save(); renderHome(); } }, icon(ic));
+    const cardOf = c => h('button.rk-card', { onclick: () => open(c) },
+        avatarEl(c, 'rk-cover'), h('div.rk-card-body', h('b', c.fav ? h('i.fa-solid.fa-star.rk-star') : null, c.name), h('p', c.desc || '还没有简介'),
+            h('div.rk-card-foot', c.tags.slice(0, 3).map(t => h('span.rk-tag', t)), h('span.rk-grow'), h('small', ago(c.last)))));
+    // 角色可能有几千个：一次只画一批，滚到底部的"哨兵"进入视野时再画下一批
+    let watcher;
+    const renderGrid = () => {
+        watcher?.disconnect();
+        const qq = filter.q.trim().toLowerCase();
+        const shown = list.filter(c => !qq || c.name.toLowerCase().includes(qq) || c.desc.toLowerCase().includes(qq));
+        grid.replaceChildren();
+        if (!shown.length) { grid.append(h('div.rk-empty', all.length ? '没有符合条件的角色' : '还没有角色，点右上角"新建角色"或"导入"')); return; }
+        let drawn = 0;
+        const sentinel = h('div.rk-sentinel');
+        const more = () => {
+            sentinel.remove();
+            grid.append(...shown.slice(drawn, drawn + BATCH).map(cardOf));
+            drawn += BATCH;
+            if (drawn < shown.length) grid.append(sentinel);
+        };
+        watcher = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) more(); }, { root: home, rootMargin: '600px' });
+        more();
+        watcher.observe(sentinel);
+    };
+    home.replaceChildren(h('div.rk-wrap',
+        h('div.rk-tools', search, h('select.rk-input', { onchange: e => { S.sort = e.target.value; save(); renderHome(); } },
+            h('option', { value: 'recent', selected: S.sort === 'recent' }, '最近聊天'), h('option', { value: 'name', selected: S.sort === 'name' }, '按名称')),
+            h('div.rk-seg', viewBtn('card', 'fa-table-cells-large', '卡片视图'), viewBtn('list', 'fa-list', '列表视图'))),
+        h('div.rk-chips', chip('全部', null), chip('★ 收藏', '★'), tags.map(t => chip(t, t))),
+        grid));
+    home.scrollTop = 0;
+    renderGrid();
+}
+
+// ---------- 最近聊天页（进入酒馆默认显示） ----------
+function renderRecent() {
+    const home = root.querySelector('#rk-home');
+    const list = recents || [];
+    const hour = new Date().getHours();
+    const hello = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 13 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
+    const [first, ...rest] = list;
+    const rowOf = r => h('button.rk-rowitem', { onclick: () => openChat(r) },
+        avatarEl(r, 'rk-av'),
+        h('span.rk-grow', h('span.rk-rowtop', h('b', r.name), h('small.rk-file', r.chat), h('span.rk-grow'), h('small', ago(r.last))), h('span.rk-rowtext', r.text || '（空）')),
+        h('small.rk-count', `${r.count} 条`));
+    home.replaceChildren(h('div.rk-wrap.narrow',
+        h('h2', `${hello}，${ctx().name1 || '你好'}`),
+        h('p.rk-sub', first ? '接着上次的聊，或者从下面挑一段。' : recents ? '还没有聊天记录。' : '正在读取最近聊天…'),
+        first && h('button.rk-hero', { onclick: () => openChat(first) }, avatarEl(first, 'rk-av'),
+            h('span.rk-grow', h('span.rk-rowtop', h('b', first.name), h('small.rk-file', first.chat), h('span.rk-grow'), h('small', `${ago(first.last)} · ${first.count} 条`)), h('p', first.text || '（空）')),
+            h('span.rk-go', '继续', icon('fa-arrow-right'))),
+        rest.length ? h('div.rk-label', '更早') : null,
+        rest.length ? h('div.rk-rows', rest.map(rowOf)) : null,
+        !first && recents ? h('div.rk-empty', h('button.rk-btn.primary', { onclick: () => go('home') }, '去选一个角色')) : null));
+}
+
+// ---------- 设置工作区 ----------
+// 块的标识：自己的 id，或里面第一个带 id 的控件
+const blockKey = b => b.id || b.querySelector('input[id], select[id], textarea[id]')?.id || '';
+// 面板刚搬进来时还没挂到页面上，所以在面板和"常用"区里找，不能用 document.getElementById
+function pinTarget(id, ...scopes) {
+    const sel = '#' + CSS.escape(id);
+    const el = scopes.map(n => n.querySelector(sel)).find(Boolean);
+    return el && (el.matches('.range-block, label.checkbox_label') ? el : el.closest('.range-block, label.checkbox_label') || el);
+}
+
+function buildPane(id) {
+    const pane = h('section.rk-pane', { data: { pane: id } });
+    if (OWN.includes(id)) { pane.append(lookPane(id)); return pane; }
+    const panel = document.getElementById(id);
+    if (!panel) { pane.append(h('div.rk-empty', '这个版本的酒馆里没有找到这个面板')); return pane; }
+    const fav = h('div.rk-fav');
+    const favCard = h('div.rk-favcard', h('div.rk-favhead', h('b', '常用'), h('span.rk-grow'),
+        h('button.rk-btn.small', { onclick: e => { const on = pane.classList.toggle('rk-editing'); e.currentTarget.lastChild.textContent = on ? '完成' : '自己选'; if (on) all.open = true; } }, icon('fa-thumbtack'), '自己选')),
+        h('p.rk-hint', '点"自己选"，然后点任意选项右上角的图钉，就能把它放进或移出"常用"。'), fav);
+    const all = h('details.rk-all', { ontoggle: () => { S.allOpen[id] = all.open; save(); } }, h('summary', '全部选项'));
+    relocate(panel, all);
+    pane.append(favCard, all);
+
+    const sync = () => {
+        const pins = S.pins[id] || [];
+        // 先把不再钉住的放回原位，再把钉住的按顺序放进"常用"
+        for (const b of [...fav.children]) if (!pins.includes(b.dataset.rkKey)) { restore(b); b.classList.remove('rk-pinned'); }
+        for (const key of pins) {
+            const b = pinTarget(key, fav, panel);
+            if (!b) continue;
+            b.dataset.rkKey = key; b.classList.add('rk-pinned');
+            relocate(b, fav);
+        }
+        favCard.classList.toggle('rk-none', !fav.children.length);
+    };
+    // 给每个可钉的块加图钉
+    for (const b of panel.querySelectorAll('.range-block, label.checkbox_label')) {
+        if (b.closest('.range-block') !== b && b.closest('.range-block')) continue;
+        const key = blockKey(b);
+        if (!key || b.querySelector(':scope > .rk-pin')) continue;
+        b.classList.add('rk-pinnable');
+        b.append(h('button.rk-pin.fa-solid.fa-thumbtack', { type: 'button', title: '放进/移出常用', onclick: e => {
+            e.preventDefault(); e.stopPropagation();
+            const pins = S.pins[id] || (S.pins[id] = []);
+            const k = b.dataset.rkKey || key;
+            const i = pins.indexOf(k);
+            if (i >= 0) pins.splice(i, 1); else pins.push(key);
+            save(); sync();
+        } }));
+    }
+    sync();
+    all.open = S.allOpen[id] ?? !fav.children.length;
+    return pane;
+}
+
+function lookPane(kind) {
+    const rerender = () => { applyLook(); render(); };
+    const row = (label, hint, control) => h('label.rk-row', h('span.rk-grow', h('b', label), hint ? h('small', hint) : null), control);
+    const seg = (key, options) => h('div.rk-seg', options.map(([v, t]) => h('button', { type: 'button', class: S[key] === v ? 'on' : '', onclick: e => { e.preventDefault(); S[key] = v; save(); rerender(); } }, t)));
+    const range = (key, min, max, step, unit = '') => { const out = h('output', S[key] + unit); return h('span.rk-range', h('input', { type: 'range', min, max, step, value: S[key], oninput: e => { S[key] = Number(e.target.value); out.textContent = S[key] + unit; applyLook(); }, onchange: save }), out); };
+    const sw = key => h('input.rk-switch', { type: 'checkbox', checked: S[key], onchange: e => { S[key] = e.target.checked; save(); rerender(); } });
+    const box = (title, ...rows) => h('div.rk-box', h('h4', title), ...rows);
+
+    if (kind === 'look') {
+        const live = getComputedStyle(document.documentElement);
+        const color = ([key, name, hint]) => h('label.rk-color', h('input', { type: 'color', value: S.colors[key] || hexOf(live.getPropertyValue(`--rk-${key}`)), oninput: e => { S.colors[key] = e.target.value; applyLook(); }, onchange: () => { save(); render(); } }),
+            h('span.rk-grow', h('b', name, S.colors[key] ? h('i.rk-dot', { title: '已自定义' }) : null), hint ? h('small', hint) : null));
+        return h('div.rk-look',
+            box('整体风格', h('div.rk-themes', THEMES.map(([id, name]) => h('button', { type: 'button', class: `rk-theme${S.theme === id ? ' on' : ''}`, data: { t: id }, onclick: () => { S.theme = id; S.colors = {}; save(); rerender(); } }, h('span.rk-swatch', h('i'), h('i'), h('i')), name))),
+                h('p.rk-hint', '换风格会把下面自己改过的颜色恢复成这套风格的默认色。')),
+            h('div.rk-box', h('div.rk-boxhead', h('h4', '自己配色'), h('button.rk-btn.small', { type: 'button', disabled: !Object.keys(S.colors).length, onclick: () => { S.colors = {}; save(); rerender(); } }, '恢复默认颜色')),
+                h('div.rk-colors', COLORS.map(color))),
+            box('形状', row('圆角', '卡片、消息、输入框的圆角大小', range('radius', 0, 22, 1, 'px')), row('过渡动画', '关掉更省电，低配设备更流畅', sw('anim'))));
+    }
+    if (kind === 'layout') {
+        return h('div.rk-look',
+            box('整体', row('界面大小', '侧栏、页头、设置页整体放大或缩小；聊天正文的字号在"聊天显示"里调', range('zoom', 80, 130, 5, '%')),
+                row('页头高度', null, seg('headCompact', [[false, '标准'], [true, '矮']]))),
+            box('侧栏', row('位置', '手机上始终从左边滑出', seg('sidePos', [['left', '左边'], ['right', '右边']])),
+                row('宽度', null, range('sideW', 200, 360, 4, 'px')),
+                row('默认展开', '收起后点页头左边的按钮可以叫出来', sw('side')),
+                row('显示"继续聊天"列表', null, sw('sideList')),
+                row('最多列几条', null, range('sideCount', 5, 40, 1, ' 条'))),
+            box('内容宽度', row('聊天栏宽度', '电脑上消息这一栏最宽多少', range('col', 600, 1600, 20, 'px')),
+                row('设置页宽度', null, range('workW', 640, 1400, 20, 'px'))));
+    }
+    if (kind === 'chatlook') {
+        return h('div.rk-look',
+            box('消息', row('消息样式', '平铺像文档，气泡像聊天软件', seg('msg', [['flat', '平铺'], ['bubble', '气泡']])),
+                row('字号', null, range('font', 12, 22, 0.5, 'px')),
+                row('行距', null, range('lh', 1.4, 2.4, 0.05)),
+                row('紧凑排列', '减小消息之间的间距', sw('compact')),
+                row('长聊天加速（实验）', '屏幕外的消息不参与排版，几百条的长聊天滚动更顺；如果发现滚动位置乱跳就关掉', sw('fastChat')),
+                row('对话文字用强调色', '引号里的话和旁白用不同颜色', sw('quoteColor'))),
+            box('头像', row('形状', null, seg('avatar', [['round', '圆形'], ['square', '方形'], ['none', '不显示']])),
+                row('大小', null, range('avatarSize', 24, 64, 2, 'px'))),
+            box('消息上的信息', row('显示时间', null, sw('showTime')), row('显示消息编号', null, sw('showId')),
+                row('消息按钮', '编辑、更多等小按钮', seg('msgButtons', [['hover', '移上去才显示'], ['always', '一直显示']]))),
+            box('输入栏与背景', row('显示快捷回复条', null, sw('qr')), row('显示聊天背景图', '用酒馆"背景"里选的图片', sw('background'))));
+    }
+    return h('div.rk-look',
+        box('启动', row('进入酒馆时显示', '"上次聊天"会直接打开最近的那一次聊天', seg('start', [['recent', '最近聊天'], ['last', '上次聊天'], ['home', '角色']])),
+            row('角色页默认视图', null, seg('view', [['card', '卡片'], ['list', '列表']])),
+            row('角色页默认排序', null, seg('sort', [['recent', '最近聊天'], ['name', '按名称']]))),
+        box('其他',
+            row('恢复全部默认设置', '外观、布局、聊天显示、启动都恢复；"常用"里自己选的选项不受影响', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); const keep = { pins: S.pins, allOpen: S.allOpen, enabled: true }; S = { ...structuredClone(DEFAULTS), ...keep }; save(); rerender(); } }, '恢复默认')),
+            row('切回原版界面', '随时可以再切回来', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); setEnabled(false); } }, '切回原版'))));
+}
+
+const panes = {};
+function renderWork() {
+    const work = root.querySelector('#rk-work');
+    const g = GROUPS[page];
+    tab[page] ||= g.panes[0][0];
+    const id = tab[page];
+    // 自己的设置页每次重画（内容随设置变化）；原生面板只搬一次
+    const pane = OWN.includes(id) ? buildPane(id) : (panes[id] ||= buildPane(id));
+    const keep = work.scrollTop;
+    work.replaceChildren(h('div.rk-wrap.narrow', pane));
+    work.scrollTop = keep;
+}
+
+// ---------- 角色资料面板（酒馆原生的角色管理，停靠在右边） ----------
+function toggleChar(showSelected) {
+    const dock = root.querySelector('#rk-char');
+    const panel = document.getElementById('right-nav-panel');
+    if (!panel) return;
+    if (!dock.contains(panel)) relocate(panel, dock.querySelector('.rk-char-body'));
+    const willOpen = !(showSelected && root.classList.contains('rk-char-open'));
+    root.classList.toggle('rk-char-open', willOpen);
+    if (willOpen && showSelected) click('#rm_button_selected_ch');
+}
+
+// ---------- 进场动画 ----------
+// 只动透明度和位移（不触发重新排版），只在真的换了页面或分页时播一次；数据刷新引起的重画不播。
+function enter() {
+    if (!S.anim || !root) return;
+    const el = page === 'chat' ? document.getElementById('chat') : root.querySelector(GROUPS[page] ? '#rk-work' : '#rk-home');
+    if (!el) return;
+    el.classList.remove('rk-enter');
+    void el.offsetWidth;
+    el.classList.add('rk-enter');
+    el.addEventListener('animationend', () => el.classList.remove('rk-enter'), { once: true });
+}
+
+// ---------- 路由 ----------
+function go(p) {
+    const changed = p !== page;
+    page = p;
+    if (p !== 'chat') root.classList.remove('rk-char-open');
+    root.classList.remove('rk-side-open');
+    render();
+    if (changed) enter();
+}
+function render() {
+    document.documentElement.dataset.rkPage = page;
+    root.dataset.page = GROUPS[page] ? 'work' : page === 'recent' ? 'home' : page;
+    renderSide(); renderHead();
+    if (page === 'home') renderHome();
+    if (page === 'recent') renderRecent();
+    if (GROUPS[page]) renderWork();
+}
+function onChatChanged() {
+    const cur = current();
+    const before = page;
+    if (cur) page = 'chat'; else if (page === 'chat') page = startPage();
+    render();
+    if (cur || before !== page) enter();
+    loadRecents();
+}
+
+// ---------- 开关 ----------
+export function mount() {
+    if (root) return;
+    root = h('div#rk-shell',
+        h('div#rk-sheet'),
+        h('aside#rk-side'),
+        h('header#rk-head'),
+        h('section#rk-home'),
+        h('section#rk-work'),
+        h('aside#rk-char', h('div.rk-char-head', h('b.rk-grow', '角色资料'), h('button.rk-ib', { title: '关闭', onclick: () => root.classList.remove('rk-char-open') }, icon('fa-xmark'))), h('div.rk-char-body')),
+        h('div#rk-immersive-bar',
+            h('button', { title: '显示/收起输入栏', onclick: () => document.documentElement.classList.toggle('rk-immersive-input') }, icon('fa-keyboard')),
+            h('button', { title: '退出只看正文', onclick: fullscreen }, icon('fa-compress'))),
+        h('div#rk-scrim', { onclick: () => root.classList.remove('rk-side-open') }));
+    document.body.append(root);
+    applyLook();
+    page = current() ? 'chat' : startPage();
+    render();
+    loadRecents();
+    const c = ctx();
+    const T = c.eventTypes || c.event_types;
+    const on = (type, fn) => { if (!type) return; c.eventSource.on(type, fn); listeners.push([type, fn]); };
+    on(T.CHAT_CHANGED, onChatChanged);
+    for (const t of [T.CHARACTER_EDITED, T.CHARACTER_DELETED, T.CHARACTER_DUPLICATED, T.CHARACTER_RENAMED, T.CHARACTER_PAGE_LOADED, T.GROUP_UPDATED]) on(t, () => render());
+    for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_DELETED]) on(t, () => { if (page === 'chat') renderHead(); });
+    for (const t of [T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.CHARACTER_DELETED, T.CHAT_DELETED, T.GROUP_CHAT_DELETED]) on(t, loadRecentsSoon);
+}
+
+export function unmount() {
+    if (!root) return;
+    const c = ctx();
+    for (const [type, fn] of listeners.splice(0)) c.eventSource.removeListener?.(type, fn);
+    while (moved.length) restore(moved[moved.length - 1][0]);
+    document.querySelectorAll('.rk-pin').forEach(n => n.remove());
+    document.querySelectorAll('.rk-pinnable, .rk-pinned').forEach(n => { n.classList.remove('rk-pinnable', 'rk-pinned'); delete n.dataset.rkKey; });
+    for (const k of Object.keys(panes)) delete panes[k];
+    root.remove(); root = null;
+    const el = document.documentElement;
+    [...el.classList].filter(x => x === 'rk' || x.startsWith('rk-')).forEach(x => el.classList.remove(x));
+    for (const k of Object.keys(el.dataset)) if (k.startsWith('rk')) delete el.dataset[k];
+    [...el.style].filter(k => k.startsWith('--rk-')).forEach(k => el.style.removeProperty(k));
+}
+
+function setEnabled(on) {
+    S.enabled = on; save();
+    if (on) { document.getElementById('rk-enable')?.remove(); mount(); }
+    else { unmount(); showEnableButton(); }
+}
+// 原版界面下留一个小按钮，用来切回新界面
+function showEnableButton() {
+    if (document.getElementById('rk-enable')) return;
+    document.body.append(h('button#rk-enable', { title: '切换到新界面', onclick: () => setEnabled(true) }, icon('fa-wand-magic-sparkles'), ' 新界面'));
+}
+
+// 在新界面和原版之间切换（快捷键 Ctrl+Shift+U 用）
+export function toggle() { if (S) setEnabled(!root); }
+
+export function start() {
+    const stored = ctx().extensionSettings[KEY] || {};
+    S = { ...structuredClone(DEFAULTS), ...stored, colors: { ...(stored.colors || {}) }, pins: { ...DEFAULTS.pins, ...(stored.pins || {}) }, allOpen: { ...(stored.allOpen || {}) } };
+    if (S.enabled) mount(); else showEnableButton();
+    globalThis.tavernRedo = { go, setEnabled, get settings() { return S; }, set(k, v) { S[k] = v; save(); applyLook(); if (root) render(); }, tab(group, id) { tab[group] = id; go(group); } };
+}
