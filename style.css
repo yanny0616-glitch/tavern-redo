@@ -211,10 +211,20 @@ html:not(.rk) .rk-pin { display: none !important; }   /* 保险：原版界面�
 #rk-char .rk-char-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; }
 /* 图钉 */
 html.rk .rk-pinnable { position: relative; }
-html.rk .rk-pin { display: none; position: absolute; right: 0; top: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--rk-line2); background: var(--rk-card); color: var(--rk-faint); font-size: 10px; cursor: pointer; z-index: 2; padding: 0; }
-html.rk .rk-pane.rk-editing .rk-pin { display: grid; place-items: center; }
-html.rk .rk-pane.rk-editing .rk-pinnable { outline: 1px dashed var(--rk-line2); outline-offset: 3px; border-radius: 6px; }
-html.rk .rk-pinned > .rk-pin { background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg); }
+html.rk #rk-shell .rk-pin { display: none; position: absolute; right: 4px; top: 4px; z-index: 2; height: 22px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--rk-line2); background: var(--rk-panel); color: var(--rk-mut); font: 500 11.5px/20px var(--rk-ui) !important; white-space: nowrap; cursor: pointer; }
+html.rk #rk-shell .rk-pin::before { content: '＋ 加入常用'; }
+html.rk #rk-shell .rk-pin:hover { color: var(--rk-fg); border-color: var(--rk-acc); }
+html.rk #rk-shell .rk-pinned > .rk-pin::before { content: '✓ 已在常用'; }
+html.rk #rk-shell .rk-pane.rk-editing .rk-pin { display: inline-flex; align-items: center; }
+/* 挑选时每一项上面留出一条放按钮，不压住滑块和输入框 */
+html.rk #rk-shell .rk-pane.rk-editing .rk-pinnable { outline: 1px dashed var(--rk-line2); outline-offset: -1px; border-radius: 8px; padding: 32px 10px 10px !important; margin: 6px 0 !important; border-bottom: 0 !important; }
+html.rk .rk-pane.rk-editing .rk-pinnable.rk-pinned { outline-color: var(--rk-acc); }
+#rk-work .rk-edit-hint { display: none; margin: -4px 0 12px; padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--rk-acc) 10%, var(--rk-card)); font-size: 12.5px; line-height: 1.6; color: var(--rk-fg); }
+#rk-work .rk-pane.rk-editing .rk-edit-hint { display: block; }
+#rk-shell .rk-diag { display: block; margin: 18px auto 4px; padding: 4px 8px; border: 0; background: none; font: 400 11px var(--rk-ui); color: var(--rk-faint); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#rk-shell .rk-diag:hover { color: var(--rk-mut); }
+#rk-char > .rk-diag { flex: none; margin: 6px auto; }
+html.rk #rk-shell .rk-pinned > .rk-pin { background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg); }
 /* 外观页 */
 #rk-work .rk-box { padding: 6px 16px 10px; }
 #rk-work .rk-box h4 { font-size: 14px; margin: 8px 0 6px; }
@@ -592,13 +602,30 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="fav"] > .rk-panelwrap { display: block; }
 #rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="fav"] #ai_response_configuration > :not(#respective-presets-block),
 #rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="fav"] .scrollableInner > :not(#ai_response_configuration),
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="prompts"] #common-gen-settings-block,
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="prompts"] #ai_response_configuration #range_block_openai > :not(.inline-drawer),
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="params"] #ai_response_configuration #range_block_openai > .inline-drawer,
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="prompts"] #openai_settings > :not(:has(#completion_prompt_manager)),
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="params"] #advanced-ai-config-block,
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="more"] :is(#respective-ranges-and-temps, #common-gen-settings-block),
-#rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="more"] #openai_settings > :has(#completion_prompt_manager) { display: none !important; }
+#rk-work .rk-pane[data-pane="left-nav-panel"]:is([data-sub="prompts"], [data-sub="more"]) #common-gen-settings-block,
+#rk-work .rk-pane[data-sub="prompts"] .rk-panelwrap #left-nav-panel[id] [data-rk-sec]:not([data-rk-sec="prompts"]),
+#rk-work .rk-pane[data-sub="params"] .rk-panelwrap #left-nav-panel[id] [data-rk-sec]:not([data-rk-sec="params"]),
+#rk-work .rk-pane[data-sub="more"] .rk-panelwrap #left-nav-panel[id] [data-rk-sec]:not([data-rk-sec="more"]),
+#rk-work .rk-pane[data-sub="fav"] .rk-panelwrap #left-nav-panel[id] [data-rk-sec],
+#rk-work .rk-pane[data-sub="prompts"] .rk-panelwrap #left-nav-panel[id] [data-rk-wrap]:not(:has([data-rk-sec="prompts"])),
+#rk-work .rk-pane[data-sub="params"] .rk-panelwrap #left-nav-panel[id] [data-rk-wrap]:not(:has([data-rk-sec="params"])),
+#rk-work .rk-pane[data-sub="more"] .rk-panelwrap #left-nav-panel[id] [data-rk-wrap]:not(:has([data-rk-sec="more"])),
+#rk-work .rk-pane[data-sub="fav"] .rk-panelwrap #left-nav-panel[id] [data-rk-wrap],
+#rk-work .rk-pane:is([data-sub="more"], [data-sub="fav"]) #left-nav-panel #range_block_openai { display: none !important; }
+/* 别的扩展包在外面的那层折叠框：标题栏留着没意义，内容直接铺开 */
+#rk-work #left-nav-panel .inline-drawer[data-rk-wrap] { background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+#rk-work #left-nav-panel .inline-drawer[data-rk-wrap] > .inline-drawer-header { display: none !important; }
+#rk-work #left-nav-panel .inline-drawer[data-rk-wrap] > .inline-drawer-content { display: block !important; padding: 0 !important; margin: 0 !important; }
+/* "其他"页：每个开关自己一张小卡片（不依赖它们被放在哪个容器里） */
+#rk-work #left-nav-panel [data-rk-sec="more"] { background: var(--rk-card) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; padding: 12px 16px !important; margin: 0 0 6px !important; width: 100%; box-sizing: border-box; text-align: left; position: relative; }
+#rk-work #left-nav-panel [data-rk-sec="more"] label.checkbox_label { margin: 0; font-size: 13px; font-weight: 500; justify-content: flex-start; }
+#rk-work #left-nav-panel [data-rk-sec="more"] .toggle-description { text-align: left; margin: 3px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--rk-mut); opacity: 1; }
+#rk-work #left-nav-panel [data-rk-sec="more"] label.checkbox_label ~ .toggle-description { padding-left: 24px; }
+#rk-work #left-nav-panel [data-rk-sec="more"] .range-block { margin: 10px 0 0; padding: 0; background: none; text-align: left; }
+#rk-work #left-nav-panel [data-rk-sec="more"] .range-block-title { text-align: left; justify-content: flex-start; font-size: 12.5px; color: var(--rk-mut); margin: 0 0 4px; }
+#rk-work #left-nav-panel [data-rk-sec="more"] > .inline-drawer-header { padding: 0 !important; font-size: 13px; }
+#rk-work #left-nav-panel [data-rk-sec="more"] select, #rk-work #left-nav-panel [data-rk-sec="more"] input.text_pole { height: 32px; margin: 0; }
+#rk-work #left-nav-panel hr[data-rk-sec] { display: none !important; }
 /* 聊天补全用不到的东西（KoboldAI / NovelAI / 文本补全的采样器顺序、惩罚项等）。酒馆自己会用内联样式藏掉它们，这里再明确藏一次。 */
 #rk-work .rk-pane[data-api="openai"] :is(#kobold_api-settings, #novel_api-settings, #textgenerationwebui_api-settings, #range_block, #range_block_novel, #range_block_textgenerationwebui, #kobold_api-presets, #novel_api-presets, #textgenerationwebui_api-presets) { display: none !important; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] .scrollableInner { padding: 0 !important; margin: 0 !important; overflow: visible !important; max-height: none !important; }
@@ -609,11 +636,11 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > hr { display: none; }
 /* "快速提示词编辑""实用提示词"两个折叠块原本夹在参数中间，其实是提示词的东西：挪到"提示词"页、列表下面 */
 #rk-work .rk-pane[data-pane="left-nav-panel"][data-sub="prompts"] #respective-ranges-and-temps { order: 3; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > .inline-drawer { background: none !important; border: 0 !important; border-bottom: 1px solid var(--rk-line) !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > .inline-drawer > .inline-drawer-header { padding: 14px 0 !important; font-size: 13px; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > .inline-drawer > .inline-drawer-header b { font-weight: 600; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > .inline-drawer > .inline-drawer-content { padding: 0 0 14px; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > .inline-drawer:last-of-type { border-bottom: 0 !important; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .inline-drawer { background: none !important; border: 0 !important; border-bottom: 1px solid var(--rk-line) !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .inline-drawer > .inline-drawer-header { padding: 14px 0 !important; font-size: 13px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .inline-drawer > .inline-drawer-header b { font-weight: 600; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .inline-drawer > .inline-drawer-content { padding: 0 0 14px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .inline-drawer:last-of-type { border-bottom: 0 !important; }
 /* 选预设 */
 #rk-work #respective-presets-block > div > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--rk-card); border-radius: 14px; padding: 14px 16px; }
 #rk-work #respective-presets-block .standoutHeader { display: contents; }
@@ -635,9 +662,10 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work #respective-presets-block [id^="delete_"][id$="_preset"]::after, #rk-work #respective-presets-block [data-preset-manager-delete]::after { content: '删除'; }
 #rk-work #respective-presets-block label[for="bind_preset_to_connection"]::after { content: '跟随接口'; }
 /* 参数：一行一项，左边名字和说明，右边控件 */
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) { background: var(--rk-card); border-radius: 14px; padding: 2px 16px; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > * { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rk-line); width: 100%; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, #openai_settings > div:first-child) > :last-child { border-bottom: 0; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai { background: var(--rk-card); border-radius: 14px; padding: 2px 16px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #openai_settings > div:first-child { background: none; padding: 0; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > * { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rk-line); width: 100%; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > :last-child { border-bottom: 0; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block:not([style*="display: none"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); column-gap: 24px; align-items: center; position: relative; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > .range-block-title { grid-area: 1 / 1; align-self: center; text-align: left; justify-content: flex-start; margin: 0; font-size: 13px; font-weight: 500; color: var(--rk-fg); }
 #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.range-block-range-and-counter, .wide100p) { grid-area: 1 / 2; align-self: center; margin: 0; width: 100%; }
@@ -645,7 +673,12 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.toggle-description, .range-input-description) { grid-area: 2 / 1; text-align: left; margin: 3px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--rk-mut); opacity: 1; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > label.checkbox_label { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 500; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > label.checkbox_label ~ .toggle-description { grid-area: auto; grid-column: 1 / -1; padding-left: 24px; }
-#rk-work .rk-pane[data-pane="left-nav-panel"] .range-block-range-and-counter { display: flex; align-items: center; gap: 12px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] .range-block-range-and-counter { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .tt-gp-bar .tt-gp-title { font-size: 13px; font-weight: 500; opacity: 1; margin: 0 0 8px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .tt-gp-bar .menu_button { height: 32px; min-height: 32px; margin: 0; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .tt-gp-bar .tt-gp-actions { display: flex; gap: 6px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .tt-gp-bar .tt-gp-add { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai > .tt-gp-bar .tt-gp-mode { flex: none; width: 36px; padding: 0; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] .range-block-range { flex: 1; margin: 0; padding: 0; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] .range-block-counter { flex: 0 0 76px; margin: 0; }
 #rk-work .rk-pane[data-pane="left-nav-panel"] .range-block-counter input, #rk-work .rk-pane[data-pane="left-nav-panel"] #range_block_openai .wide100p > input { height: 32px; width: 100%; margin: 0; text-align: center; }
@@ -679,14 +712,16 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a:last-child { background: var(--rk-acc); border-color: var(--rk-acc); color: var(--rk-acc-fg, #fff); }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a:last-child::after { content: '新建'; }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a.caution { color: var(--rk-mut); }
-#rk-work #completion_prompt_manager #completion_prompt_manager_list { background: transparent !important; border: 0 !important; padding: 0; margin: 0; min-height: 0; gap: 2px; }
-#rk-work #completion_prompt_manager_list li { margin: 0 !important; grid-template-columns: 22px minmax(0, 1fr) 84px 56px !important; column-gap: 6px; align-items: center; }
-#rk-work #completion_prompt_manager_list li.completion_prompt_manager_list_head { padding: 0 10px 6px; font-size: 11px; color: var(--rk-faint); grid-template-columns: minmax(0, 1fr) 84px 56px !important; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list { background: transparent !important; border: 0 !important; padding: 0; margin: 0; min-height: 0; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { margin: 0 0 2px; width: 100%; box-sizing: border-box; grid-template-columns: var(--completion-prompt-manager-handle-column, 0px) minmax(0, 1fr) auto 56px; column-gap: 6px; align-items: center; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { margin: 0; padding: 0 10px 6px; font-size: 11px; color: var(--rk-faint); grid-template-columns: minmax(0, 1fr) auto 56px; column-gap: 6px; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_list_separator { display: none; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_prompt { height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--rk-bg); font-size: 13px; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_prompt:hover { box-shadow: 0 0 0 1px var(--rk-line2); }
-#rk-work #completion_prompt_manager_list li.completion_prompt_manager_prompt_disabled { background: transparent; }
-#rk-work #completion_prompt_manager_list li.completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name { opacity: .45; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt_disabled { background: transparent; border: 1px dashed var(--rk-line2); }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name,
+#rk-work #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name a,
+#rk-work #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name .prompt-manager-inspect-action { color: var(--rk-mut) !important; opacity: 1 !important; }
 #rk-work #completion_prompt_manager_list .drag-handle { color: var(--rk-faint); font-size: 12px; cursor: grab; }
 #rk-work #completion_prompt_manager_list .completion_prompt_manager_prompt_name { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; }
 #rk-work #completion_prompt_manager_list .completion_prompt_manager_prompt_name a { color: var(--rk-fg); overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
@@ -701,8 +736,8 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block:not([style*="display: none"]) { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.range-block-range-and-counter, .wide100p) { grid-area: auto; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.toggle-description, .range-input-description) { grid-area: auto; }
-    #rk-work #completion_prompt_manager_list li { grid-template-columns: 20px minmax(0, 1fr) 76px 44px !important; }
-    #rk-work #completion_prompt_manager_list li.completion_prompt_manager_list_head { grid-template-columns: minmax(0, 1fr) 76px 44px !important; }
+    #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { grid-template-columns: var(--completion-prompt-manager-handle-column, 0px) minmax(0, 1fr) auto 44px; }
+    #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { grid-template-columns: minmax(0, 1fr) auto 44px; }
 }
 
 /* ---------- 接口连接页 ---------- */
@@ -799,7 +834,7 @@ html.rk input[type="range"] { -webkit-appearance: none; appearance: none; height
 html.rk input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--rk-acc); box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: pointer; }
 html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only) { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--rk-faint); background: var(--rk-card); box-shadow: none; filter: none; transform: none; flex: none; position: relative; }
 html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only):checked { background: var(--rk-acc); border-color: var(--rk-acc); }
-html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only):checked::before { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--rk-acc-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); background: none; clip-path: none; box-shadow: none; }
+html.rk input[type="checkbox"]:not(.rk-switch):not(.del_checkbox):not(.sr-only):checked::before { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--rk-acc-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); transform-origin: 50% 50%; transition: none; margin: 0; box-sizing: content-box; background: none; clip-path: none; box-shadow: none; }
 html.rk .inline-drawer { border: 1px solid var(--rk-line); border-radius: 10px; background: var(--rk-panel); margin: 6px 0; padding: 0 10px; }
 html.rk .inline-drawer-header { background: transparent; border: 0; padding: 7px 0; font-size: 13px; }
 html.rk .inline-drawer-icon { color: var(--rk-faint); font-size: 13px; }

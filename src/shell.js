@@ -35,6 +35,7 @@ const DEFAULTS = {
     qr: true,             // 显示快捷回复条
     msgButtons: 'hover',  // 消息按钮：hover 鼠标移上去才显示 | always 一直显示
     anim: true,           // 过渡动画
+    diag: true,           // 每页底部显示"复制页面结构"的入口（排查排版问题用）
     fastChat: false,      // 长聊天加速（实验）：屏幕外的消息不参与排版
     sideList: true,       // 侧栏显示"继续聊天"
     sideCount: 30,        // 侧栏最多列几条
@@ -402,6 +403,36 @@ function renderRecent() {
 // 块的标识：自己的 id，或里面第一个带 id 的控件
 const blockKey = b => b.id || b.querySelector('input[id], select[id], textarea[id]')?.id || '';
 // 面板刚搬进来时还没挂到页面上，所以在面板和"常用"区里找，不能用 document.getElementById
+// 排查用：把一页的结构（标签、id、类名、是否隐藏、尺寸）复制出来。不含任何文字、输入内容和属性值，所以不会带出聊天、角色卡或密钥。
+// 我本地的预览没法装你的扩展和主题，真实页面长什么样只能靠这个。
+function outline(node, title) {
+    const lines = [`酒馆新界面 · ${title} · ${innerWidth}x${innerHeight} · ${ctx().mainApi || ''}`];
+    const desc = n => n.tagName.toLowerCase() + (/^[\w-]{1,50}$/.test(n.id) ? '#' + n.id : '') + [...n.classList].filter(c => /^[\w-]{1,40}$/.test(c)).slice(0, 7).map(c => '.' + c).join('')
+        + (n.style.display ? ` [inline display:${n.style.display}]` : '') + (n.hidden ? ' [hidden]' : '') + (n.dataset.rkSec ? ` {${n.dataset.rkSec}}` : '') + ('rkWrap' in n.dataset ? ' {wrap}' : '');
+    const walk = (n, depth) => {
+        if (depth > 10 || lines.length > 1200) return;
+        let prev = '', same = 0;
+        for (const c of n.children) {
+            if (/^(OPTION|SCRIPT|STYLE|BR|svg|path)$/i.test(c.tagName)) continue;
+            const d = desc(c);
+            if (d === prev) { if (++same === 3) lines.push('  '.repeat(depth) + '（同样的还有…）'); if (same >= 3) continue; } else { prev = d; same = 0; }
+            const r = c.getBoundingClientRect(), cs = getComputedStyle(c);
+            lines.push('  '.repeat(depth) + d + (cs.display === 'none' ? ' 不显示' : ` ${Math.round(r.width)}x${Math.round(r.height)} ${cs.display}`));
+            if (cs.display !== 'none') walk(c, depth + 1);
+        }
+    };
+    walk(node, 0);
+    return lines.join('\n');
+}
+
+function diagButton(getNode, title) {
+    return h('button.rk-diag', { type: 'button', onclick: async () => {
+        const text = outline(getNode(), title);
+        try { await navigator.clipboard.writeText(text); window.toastr?.success('已复制这一页的结构，直接粘贴发给开发者就行（里面没有任何文字内容）', '酒馆新界面'); }
+        catch { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: `tavern-redo-${title}.txt` }); a.click(); window.toastr?.info('没法直接复制，已改为下载成文件', '酒馆新界面'); }
+    } }, '这页排版不对？点这里复制页面结构，发给开发者');
+}
+
 function pinTarget(id, ...scopes) {
     const sel = '#' + CSS.escape(id);
     const el = scopes.map(n => n.querySelector(sel)).find(Boolean);
@@ -425,11 +456,12 @@ function buildPane(id) {
         }
         if (id === 'rm_api_block') apiStatus(pane, panel);
         relocate(panel, pane);
+        if (S.diag) pane.append(diagButton(() => pane, id));
         return pane;
     }
     // 页面顶部的分页：这个面板自己的几页 + "常用"（自己挑的选项）。右边的"自己选"打开后，其他分页里每个选项上会出现图钉。
     const fav = h('div.rk-fav');
-    const favCard = h('div.rk-favcard', h('p.rk-hint', '这里放你自己挑的常用选项：点右上角"自己选"，再到其他分页里点选项上的图钉。'), fav);
+    const favCard = h('div.rk-favcard', h('p.rk-hint', '这里还是空的。点右上角"自己选"，再到其他分页里，给想要的选项点一下"＋ 加入常用"。'), fav);
     const seg = h('div.rk-seg');
     const editBtn = h('button.rk-btn.small', { type: 'button', onclick: () => setEditing(!pane.classList.contains('rk-editing')) }, icon('fa-thumbtack'), h('span', '自己选'));
     // 预设页在"聊天补全"下分成三页；其他接口类型的结构不同，就整页显示
@@ -444,7 +476,8 @@ function buildPane(id) {
     };
     const wrap = h('div.rk-panelwrap');
     relocate(panel, wrap);
-    pane.append(h('div.rk-subbar', seg, h('span.rk-grow'), editBtn), wrap, favCard);
+    pane.append(h('div.rk-subbar', seg, h('span.rk-grow'), editBtn), h('p.rk-edit-hint', '给想要的选项点一下右上角的"＋ 加入常用"，选好后点"完成"。选中的会集中出现在"常用"这一页，原来的位置也还留着。'), wrap, favCard);
+    if (S.diag) pane.append(diagButton(() => pane, id));
     pane.refreshSub();
 
     const blocks = pane.blocks = new Set();   // 加过图钉的块；切回原版时要逐个清理（它们可能正被酒馆摘在页面外）
@@ -464,11 +497,35 @@ function buildPane(id) {
         }
         favCard.classList.toggle('rk-none', !found);
     };
+    // 预设页的分页不能按"它在哪个容器里"来分：别的扩展会把这些块挪进自己的折叠框（比如包一层"预设设置"）。
+    // 所以直接给每一块标上它属于哪一页（data-rk-sec），包着它们的外层标成 data-rk-wrap。
+    const tagSections = () => {
+        if (id !== 'left-nav-panel') return;
+        const params = panel.querySelector('#range_block_openai'), pm = panel.querySelector('#completion_prompt_manager');
+        const pmUnit = pm && (pm.closest('.range-block') || pm);
+        const isWrap = n => (params && n !== params && n.contains(params)) || (pmUnit && n !== pmUnit && n.contains(pmUnit));
+        const skip = '[id$="_api-presets"], #kobold_api-settings, #novel_api-settings, #textgenerationwebui_api-settings, #range_block, #range_block_novel, #range_block_textgenerationwebui, #common-gen-settings-block, .rk-fav';
+        const set = (n, sec) => { if (n.dataset.rkSec !== sec) n.dataset.rkSec = sec; };
+        for (const n of panel.querySelectorAll('.range-block, .inline-drawer, .tt-gp-bar')) {
+            if (n.closest(skip)) continue;
+            if (isWrap(n)) { if (!('rkWrap' in n.dataset)) n.dataset.rkWrap = ''; if (n.dataset.rkSec) delete n.dataset.rkSec; continue; }
+            if (n.parentElement.closest('[data-rk-sec]')) { if (n.dataset.rkSec) delete n.dataset.rkSec; continue; }   // 套在另一块里面的，跟着外面那块走
+            set(n, pmUnit && (n === pmUnit || pmUnit.contains(n)) ? 'prompts' : params && params.contains(n) ? (n.matches('.inline-drawer') ? 'prompts' : 'params') : 'more');
+        }
+        // 和它们并排的零碎（分隔线、说明文字之类）跟着同一页走
+        for (const u of panel.querySelectorAll('[data-rk-sec="more"], [data-rk-sec="params"]')) {
+            for (const c of u.parentElement.children) {
+                if (c.dataset.rkSec || 'rkWrap' in c.dataset || c.matches('.rk-pin') || isWrap(c) || c === params || c === pmUnit || c.closest(skip)) continue;
+                set(c, u.dataset.rkSec);
+            }
+        }
+    };
     // 给每个可钉的块加图钉。面板的内容可能晚到（TauriTavern 把关着的面板内容摘走，打开后才放回；
     // 酒馆也会重画扩展设置之类的列表），所以这一步可以反复执行，面板显示期间内容一变就补一次。
     const decorate = prune => {
         // 酒馆重画后丢弃的旧块不用再记着。只在内容确实在页面上时清（刚打开的一瞬间内容可能还没被放回来）
         if (prune) for (const b of blocks) if (!panel.contains(b) && !fav.contains(b)) blocks.delete(b);
+        tagSections();
         for (const b of panel.querySelectorAll('.range-block, label.checkbox_label')) {
             if (b.closest('.range-block') !== b && b.closest('.range-block')) continue;
             if (b.closest('[id$="prompt_manager"]')) continue;   // 提示词列表不是"选项"
@@ -477,7 +534,7 @@ function buildPane(id) {
             if (!key) continue;
             blocks.add(b);
             b.classList.add('rk-pinnable');
-            b.append(h('button.rk-pin.fa-solid.fa-thumbtack', { type: 'button', title: '放进/移出常用', onclick: e => {
+            b.append(h('button.rk-pin', { type: 'button', title: '放进/移出常用', onclick: e => {
                 e.preventDefault(); e.stopPropagation();
                 const pins = S.pins[id] || (S.pins[id] = []);
                 const k = b.dataset.rkKey || key;
@@ -560,6 +617,7 @@ function lookPane(kind) {
                 row('行距', null, range('lh', 1.4, 2.4, 0.05)),
                 row('紧凑排列', '减小消息之间的间距', sw('compact')),
                 row('思维链样式', themeStyles('mes_reasoning') ? '检测到你的酒馆主题里写了思维链样式，"自动"会用主题的' : '"自动"：酒馆主题里写了思维链样式就用主题的，否则用新界面的', seg('reasoning', [['auto', '自动'], ['new', '新界面'], ['theme', '酒馆主题']])),
+                row('显示"复制页面结构"入口', '各设置页底部的一行小字，排版出问题时点它，把结构发给开发者；不含任何文字内容。改动后刷新生效', sw('diag')),
                 row('长聊天加速（实验）', '屏幕外的消息不参与排版，几百条的长聊天滚动更顺；如果发现滚动位置乱跳就关掉', sw('fastChat')),
                 row('对话文字用强调色', '引号里的话和旁白用不同颜色', sw('quoteColor'))),
             box('头像', row('形状', null, seg('avatar', [['round', '圆形'], ['square', '方形'], ['none', '不显示']])),
@@ -615,6 +673,7 @@ function toggleChar(showSelected) {
     if (!panel) return;
     if (!dock.contains(panel)) {
         relocate(panel, dock.querySelector('.rk-char-body'));
+        if (S.diag && !dock.querySelector(':scope > .rk-diag')) dock.append(diagButton(() => dock, 'right-nav-panel'));
         // 酒馆用 data-menu-type 记着这个面板现在是"编辑角色 / 新建角色 / 群聊…"，标题跟着它变
         charWatch = new MutationObserver(charHead);
         charWatch.observe(panel, { attributes: true, attributeFilter: ['data-menu-type'] });
@@ -766,7 +825,8 @@ export function unmount() {
     for (const panel of [...opened.keys()]) setPanelOpen(panel, false);
     while (moved.length) restore(moved[moved.length - 1][0]);
     for (const p of Object.values(panes)) for (const b of p.blocks || []) { b.querySelector(':scope > .rk-pin')?.remove(); b.classList.remove('rk-pinnable', 'rk-pinned'); delete b.dataset.rkKey; }
-    document.querySelectorAll('.rk-pin').forEach(n => n.remove());
+    document.querySelectorAll('.rk-pin, .rk-diag').forEach(n => n.remove());
+    document.querySelectorAll('[data-rk-sec], [data-rk-wrap]').forEach(n => { delete n.dataset.rkSec; delete n.dataset.rkWrap; });
     for (const k of Object.keys(panes)) delete panes[k];
     shownPane = '';
     root.remove(); root = null;
