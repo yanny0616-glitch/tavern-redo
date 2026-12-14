@@ -362,7 +362,8 @@ html.rk #chat.rk-enter { animation: rk-fade .2s ease both; }
 #rk-shell.rk-char-open #rk-char { animation: rk-slide .24s cubic-bezier(.2, .7, .2, 1) both; }
 #rk-shell.rk-side-open #rk-scrim { animation: rk-fade .18s ease both; }
 html.rk-immersive #rk-immersive-bar { animation: rk-pop .22s cubic-bezier(.2, .7, .2, 1) both; }
-html.rk #options[style*="display: flex"], html.rk #extensionsMenu[style*="display: flex"], html.rk dialog.popup[open] { animation: rk-pop .16s cubic-bezier(.2, .7, .2, 1) both; }
+/* 酒馆的菜单靠 transform 定位在按钮旁边，弹窗有自己的开合动画：这两类只做淡入，绝不能动 transform */
+html.rk #options[style*="display: flex"], html.rk #extensionsMenu[style*="display: flex"] { animation: rk-fade .14s ease; }
 /* 按下去有一点回弹 */
 #rk-shell :is(.rk-btn, .rk-ib, .rk-nav, .rk-chat, .rk-card, .rk-rowitem, .rk-hero, .rk-theme) { transition-property: background, color, box-shadow, transform, filter; transition-duration: .14s; }
 #rk-shell :is(.rk-btn, .rk-ib, .rk-nav, .rk-chat, .rk-rowitem, .rk-theme):active { transform: scale(.97); }
