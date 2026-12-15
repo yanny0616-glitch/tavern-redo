@@ -1151,7 +1151,19 @@ html.rk:not(.rk-skin-theme) #chat .mes .mes_buttons { opacity: 0; transition: op
 html.rk:not(.rk-skin-theme) #chat .mes:hover .mes_buttons, html.rk:not(.rk-skin-theme) #chat .mes.last_mes .mes_buttons { opacity: 1; }
 html.rk:not(.rk-skin-theme) #chat .mes .mes_button { color: var(--rk-faint); font-size: 13px; padding: 3px 5px; border-radius: 6px; opacity: 1; filter: none; }
 html.rk:not(.rk-skin-theme) #chat .mes .mes_button:hover { background: var(--rk-card); color: var(--rk-acc); }
-html.rk:not(.rk-skin-theme) #chat .mes .swipe_left, html.rk:not(.rk-skin-theme) #chat .mes .swipe_right, html.rk:not(.rk-skin-theme) #chat .mes .swipes-counter { color: var(--rk-faint); opacity: 1; font-size: 12px; }
+/* 左右切换回复。原生靠"每条正文右边空 30px + 最后一条的头像列拉高"给箭头腾地方；新界面把这两块空白收掉了，箭头就会压在正文最后一行上
+   （正文末尾是别的扩展画的状态栏时最明显）。所以有切换的那条消息底下单独留一行，‹ 2/3 › 靠右排在里面，不和正文抢位置。
+   显示/隐藏仍然完全由酒馆自己的 swipes_visible / last_swipe / hideAllSwipeButtons 决定，这里只管摆在哪。 */
+html.rk:not(.rk-skin-theme) #chat .mes.last_mes:is(.swipes_visible, .last_swipe),
+html.rk:not(.rk-skin-theme) #chat .mes.last_mes:has(> .swipeRightBlock > .swipes-counter:not([hidden]):not(:empty)),
+html.rk:not(.rk-skin-theme) body.swipeAllMessages #chat .mes:has(> .swipeRightBlock > .swipes-counter:not([hidden]):not(:empty)) { padding-bottom: 30px; }
+html.rk:not(.rk-skin-theme) #chat .mes .swipeRightBlock { right: 6px; bottom: 3px; flex-flow: row-reverse nowrap; align-items: center; gap: 0; }
+html.rk:not(.rk-skin-theme) #chat .mes .swipe_left { left: auto; right: 74px; bottom: 3px; }
+html.rk:not(.rk-skin-theme) #chat .mes .swipe_left, html.rk:not(.rk-skin-theme) #chat .mes .swipe_right { width: 28px; height: 24px; line-height: 24px; text-align: center; border-radius: 7px; color: var(--rk-faint); opacity: 1; font-size: 12px; }
+html.rk:not(.rk-skin-theme) #chat .mes .swipe_left:hover, html.rk:not(.rk-skin-theme) #chat .mes .swipe_right:hover { background: var(--rk-card); color: var(--rk-acc); }
+html.rk:not(.rk-skin-theme) #chat .mes .swipes-counter { width: 40px; min-width: 0; height: 24px; line-height: 24px; margin: 0; padding: 0; align-items: center; color: var(--rk-faint); opacity: 1; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.rk:not(.rk-skin-theme) #chat .mes .swipes-counter:empty { pointer-events: none; }   /* 空的计数框不留行，也就别挡住它底下正文里能点的东西 */
+html.rk[data-rk-msg="bubble"]:not(.rk-skin-theme) #chat .mes.last_mes:is(.swipes_visible, .last_swipe) { min-width: 150px; }
 /* 思维链：只有酒馆主题里没写它的样式时才套新界面的（见 shell.js 的 rk-own-reasoning），否则完全不碰 */
 html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning_details { margin: 4px 0 6px; border: 1px solid var(--rk-line); border-radius: 9px; background: var(--rk-card); padding: 0; }
 html.rk.rk-own-reasoning:not(.rk-skin-theme) #chat .mes .mes_reasoning_summary { padding: 4px 8px; }
