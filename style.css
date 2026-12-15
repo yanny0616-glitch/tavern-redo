@@ -275,7 +275,21 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-shell .rk-card-foot small { color: var(--rk-faint); }
 #rk-shell .rk-card .rk-tag { background: var(--rk-bg); color: var(--rk-mut); }
 /* 一格太窄时：上图下字 */
-#rk-home .rk-tools .rk-cols { flex: none; width: auto; padding: 0 8px; }
+/* 多选 / 批量删除 */
+#rk-home .rk-tools .rk-bulk-btn { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--rk-card); color: var(--rk-mut); }
+#rk-home .rk-tools .rk-bulk-btn.on { background: var(--rk-acc); color: var(--rk-acc-fg); }
+#rk-home .rk-bulkbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; margin: 0 -8px 10px; padding: 7px 8px; border-radius: 11px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2), 0 6px 18px rgba(var(--rk-shadow), .1); font-size: 12.5px; }
+#rk-home .rk-bulkbar b { font-weight: 600; padding-left: 4px; white-space: nowrap; }
+#rk-shell .rk-btn.danger { color: #d1495b; }
+#rk-shell .rk-btn.danger:hover { box-shadow: 0 0 0 1px #d1495b; color: #d1495b; }
+#rk-home .rk-card .rk-check { position: absolute; left: 8px; top: 8px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--rk-bg); box-shadow: 0 0 0 1.5px var(--rk-line2); color: transparent; }
+#rk-home .rk-card .rk-check svg { width: 12px; height: 12px; stroke-width: 3; }
+#rk-home .rk-grid .rk-card.rk-sel, #rk-home .rk-grid .rk-card.rk-sel:hover { box-shadow: 0 0 0 1.5px var(--rk-acc); background: var(--rk-bg); transform: none; }
+#rk-home .rk-card.rk-sel .rk-check { background: var(--rk-acc); box-shadow: none; color: var(--rk-acc-fg); }
+#rk-home .rk-card.rk-nosel { opacity: .45; }
+#rk-home .rk-card.rk-nosel .rk-check { display: none; }
+#rk-home .rk-view-list .rk-card .rk-check { position: static; flex: none; }
+#rk-home .rk-grid.rk-view-list .rk-card.rk-sel, #rk-home .rk-grid.rk-view-list .rk-card.rk-sel:hover { box-shadow: none; background: var(--rk-soft); }
 #rk-home .rk-tools .rk-seg button { min-height: 30px; }   /* 和旁边 34px 高的输入框齐平 */
 #rk-home .rk-grid.rk-tile .rk-card { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 12px 8px 10px; }
 #rk-home .rk-grid.rk-tile .rk-cover { width: min(100%, 84px); height: auto; aspect-ratio: 3 / 4; }
@@ -820,7 +834,12 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a:last-child::after { content: '新建'; }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a.caution { color: var(--rk-mut); }
 #rk-work #completion_prompt_manager #completion_prompt_manager_list { background: transparent !important; border: 0 !important; padding: 0; margin: 0; min-height: 0; }
-#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { margin: 0 0 2px; width: 100%; box-sizing: border-box; grid-template-columns: var(--completion-prompt-manager-handle-column, 0px) minmax(0, 1fr) auto 56px; column-gap: 6px; align-items: center; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { margin: 0 0 2px; width: 100%; box-sizing: border-box; grid-template-columns: auto minmax(0, 1fr) auto 56px; column-gap: 0; align-items: center; }
+/* 每一格都钉在自己那一列上。拖动把手在电脑上是隐藏的；有的酒馆版本自己会把名字钉到第 2 列，有的不会——不会的那些，名字就顺位掉进把手那一列（宽度 0），整列名字看不见 */
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .drag-handle { grid-column: 1; width: 22px; margin-right: 4px; justify-content: center; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .completion_prompt_manager_prompt_name { grid-column: 2; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > span:has(> .prompt_manager_prompt_controls) { grid-column: 3; margin: 0 6px; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .prompt_manager_prompt_tokens { grid-column: 4; }
 #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { margin: 0; padding: 0 10px 6px; font-size: 11px; color: var(--rk-faint); grid-template-columns: minmax(0, 1fr) auto 56px; column-gap: 6px; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_list_separator { display: none; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_prompt { height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--rk-bg); font-size: 13px; }
@@ -843,7 +862,7 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block:not([style*="display: none"]) { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.range-block-range-and-counter, .wide100p) { grid-area: auto; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.toggle-description, .range-input-description) { grid-area: auto; }
-    #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { grid-template-columns: var(--completion-prompt-manager-handle-column, 0px) minmax(0, 1fr) auto 44px; }
+    #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { grid-template-columns: auto minmax(0, 1fr) auto 44px; }
     #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { grid-template-columns: minmax(0, 1fr) auto 44px; }
 }
 

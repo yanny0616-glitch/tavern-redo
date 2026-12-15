@@ -127,7 +127,7 @@ const ICONS = {
     'fa-bars': 'M4 7h16M4 12h16M4 17h16', 'fa-plus': 'M12 5v14M5 12h14', 'fa-xmark': 'M6 6l12 12M18 6L6 18', 'fa-arrow-right': 'M5 12h14M13 6l6 6-6 6',
     'fa-id-card': 'M3 6h18v12H3zM8.5 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13.5h3',
     'fa-file-import': 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5', 'fa-table-cells-large': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-    'fa-list': 'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01', 'fa-keyboard': 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8',
+    'fa-list': 'M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01', 'fa-list-check': 'M11 7h9M11 12h9M11 17h9M3.5 7l1.5 1.5L7.5 6M3.5 12l1.5 1.5L7.5 11M3.5 17l1.5 1.5L7.5 16', 'fa-check': 'M5 12.5l4.5 4.5L19 7.5', 'fa-keyboard': 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8',
     'fa-user': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6', 'fa-users': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.3 2.5 3.7 5.2',
     'fa-face-smile': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8',
     'fa-wand-magic-sparkles': 'M5 19L16 8M14 6l4 4M18 3v3M20 5h-3M6 5v2M7 6H5', 'fa-thumbtack': 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
@@ -222,7 +222,7 @@ function characters() {
     const c = ctx();
     const tagName = Object.fromEntries((c.tags || []).map(t => [t.id, t.name]));
     const list = (c.characters || []).map((ch, i) => ({
-        kind: 'char', id: i, name: ch.name, avatar: c.getThumbnailUrl('avatar', ch.avatar),
+        kind: 'char', id: i, key: ch.avatar, name: ch.name, avatar: c.getThumbnailUrl('avatar', ch.avatar),
         desc: ch.data?.creator_notes || ch.creatorcomment || ch.description || '',
         last: Number(ch.date_last_chat) || 0, fav: ch.fav === true || ch.fav === 'true',
         size: Number(ch.chat_size) || 0, data: Number(ch.data_size) || 0, made: ch.create_date, added: Number(ch.date_added) || 0,
@@ -446,6 +446,28 @@ function renderHead() {
 }
 
 // ---------- 首页：角色 ----------
+let bulk = null;   // 多选时是一个 Set，装着选中角色的头像文件名（酒馆里角色的唯一标识）；平时是 null
+async function deleteChars(items) {
+    if (!items.length) return;
+    const c = ctx();
+    try {
+        const box = h('input', { type: 'checkbox' });
+        const names = items.slice(0, 8).map(x => `「${x.name}」`).join('') + (items.length > 8 ? ` 等 ${items.length} 个` : '');
+        const body = h('div', h('h3', `删除这 ${items.length} 个角色？`), h('p', names), h('label.checkbox_label', { style: 'justify-content:center' }, box, h('span', '同时删除它们的聊天记录')),
+            h('p', h('small', '删掉就找不回来了。正开着的聊天会先被关掉。')));
+        const ok = await c.callGenericPopup(body, c.POPUP_TYPE.CONFIRM, '', { okButton: '删除', cancelButton: '取消' });
+        if (!ok) return;
+        const mods = await loadTavernMods();
+        if (typeof mods.deleteChars !== 'function') throw new Error('这个版本的酒馆没有提供删除角色的函数');
+        const keys = items.map(x => x.key);
+        toast('info', `正在删除 ${keys.length} 个角色…`);
+        await mods.deleteChars(keys, { deleteChats: box.checked });
+        const left = keys.filter(k => (ctx().characters || []).some(x => x.avatar === k)).length;
+        bulk = null;
+        left ? toast('warning', `删掉了 ${keys.length - left} 个，还有 ${left} 个没删掉`) : toast('success', `已删除 ${keys.length} 个角色`);
+    } catch (err) { console.error('[酒馆新界面] 批量删除失败', err); toast('error', `删除失败：${err.message || err}`); }
+    render(); loadRecentsSoon();
+}
 function renderHome() {
     const home = root.querySelector('#rk-home');
     const all = characters();
@@ -459,12 +481,9 @@ function renderHome() {
     let timer;
     const search = h('input.rk-input', { type: 'search', placeholder: `搜索 ${all.length} 个角色`, value: filter.q, oninput: e => { filter.q = e.target.value; clearTimeout(timer); timer = setTimeout(renderGrid, 120); } });
     const grid = h('div.rk-grid', { class: `rk-grid rk-view-${S.view}` });
-    // 每行几个：电脑和手机各记一个（手机屏幕窄，合适的数不一样）
+    // 每行几个：电脑和手机各记一个（手机屏幕窄，合适的数不一样）。只在「设置 → 启动与其他」里改，角色页上不放这个下拉
     grid.style.setProperty('--rk-gt', S.cols ? `repeat(${S.cols}, minmax(0, 1fr))` : 'repeat(auto-fill, minmax(260px, 1fr))');
     grid.style.setProperty('--rk-gt-m', `repeat(${S.colsM || 1}, minmax(0, 1fr))`);
-    const colKey = () => (window.matchMedia('(max-width: 900px)').matches ? 'colsM' : 'cols');
-    const colSel = S.view !== 'card' ? null : h('select.rk-input.rk-cols', { title: '卡片每行几个', onchange: e => { S[colKey()] = Number(e.target.value); save(); renderHome(); } },
-        (colKey() === 'colsM' ? [1, 2, 3, 4] : [0, 2, 3, 4, 5, 6, 8]).map(n => h('option', { value: n, selected: S[colKey()] === n }, n ? `每行 ${n} 个` : '每行自动')));
     // 一格窄到放不下"左图右字"时，卡片改成上图下字；再窄就只留图和名字
     gridRO?.disconnect();
     gridRO = new ResizeObserver(() => {
@@ -475,16 +494,35 @@ function renderHome() {
     const viewBtn = (v, ic, title) => h('button', { type: 'button', title, class: S.view === v ? 'on' : '', onclick: () => { S.view = v; save(); renderHome(); } }, icon(ic));
     // 点卡片：默认进聊天并在旁边打开这个角色的资料页（和原版酒馆点角色一样）；设置里可以改成只进聊天，那时卡片上有个铅笔进资料页
     const pick = c => (S.cardClick === 'chat' ? open(c) : editChar(c));
-    const cardOf = c => h('div.rk-card', { role: 'button', tabIndex: 0, onclick: () => pick(c), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) pick(c); } },
+    // 多选：点卡片变成勾选。只能选角色——群聊的删除走的是另一套，这里不混在一起
+    const bulkBar = h('div.rk-bulkbar');
+    const drawBulk = () => {
+        if (!bulk) return;
+        const n = bulk.size;
+        const pool = shownNow().filter(c => c.key);
+        const allOn = pool.length > 0 && pool.every(c => bulk.has(c.key));
+        bulkBar.replaceChildren(h('b', n ? `已选 ${n} 个` : '点卡片来选'),
+            h('button.rk-btn.small', { type: 'button', disabled: !pool.length, onclick: () => { for (const c of pool) allOn ? bulk.delete(c.key) : bulk.add(c.key); for (const el of grid.querySelectorAll('.rk-card[data-key]')) el.classList.toggle('rk-sel', bulk.has(el.dataset.key)); drawBulk(); } }, allOn ? '取消全选' : `全选这 ${pool.length} 个`),
+            h('span.rk-grow'),
+            h('button.rk-btn.small.danger', { type: 'button', disabled: !n, onclick: () => deleteChars(all.filter(c => c.key && bulk.has(c.key))) }, icon('fa-trash'), '删除'),
+            h('button.rk-btn.small', { type: 'button', onclick: () => { bulk = null; renderHome(); } }, '完成'));
+    };
+    const toggleSel = (c, el) => { if (!c.key) { toast('info', '群聊不能在这里批量删除'); return; } bulk.has(c.key) ? bulk.delete(c.key) : bulk.add(c.key); el.classList.toggle('rk-sel', bulk.has(c.key)); drawBulk(); };
+    const cardOf = c => bulk ? h('div.rk-card', { role: 'checkbox', tabIndex: 0, 'data-key': c.key || null, class: `rk-card${bulk.has(c.key) ? ' rk-sel' : ''}${c.key ? '' : ' rk-nosel'}`, onclick: e => toggleSel(c, e.currentTarget), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSel(c, e.currentTarget); } } },
+        h('i.rk-check', icon('fa-check')),
+        avatarEl(c, 'rk-cover'), h('div.rk-card-body', h('b', c.fav ? h('i.fa-solid.fa-star.rk-star') : null, c.name), h('p', c.desc || '还没有简介'),
+            h('div.rk-card-foot', c.tags.slice(0, 3).map(t => h('span.rk-tag', t)), h('span.rk-grow'), h('small', footNote(c)))))
+    : h('div.rk-card', { role: 'button', tabIndex: 0, onclick: () => pick(c), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) pick(c); } },
         S.cardClick === 'chat' ? h('button.rk-ib.rk-card-edit', { type: 'button', title: '查看资料', onclick: e => { e.stopPropagation(); editChar(c); } }, icon('fa-pen')) : null,
         avatarEl(c, 'rk-cover'), h('div.rk-card-body', h('b', c.fav ? h('i.fa-solid.fa-star.rk-star') : null, c.name), h('p', c.desc || '还没有简介'),
             h('div.rk-card-foot', c.tags.slice(0, 3).map(t => h('span.rk-tag', t)), h('span.rk-grow'), h('small', footNote(c)))));
     // 角色可能有几千个：一次只画一批，滚到底部的"哨兵"进入视野时再画下一批
     let watcher;
+    const shownNow = () => { const qq = filter.q.trim().toLowerCase(); return list.filter(c => !qq || c.name.toLowerCase().includes(qq) || c.desc.toLowerCase().includes(qq)); };
     const renderGrid = () => {
         watcher?.disconnect();
-        const qq = filter.q.trim().toLowerCase();
-        const shown = list.filter(c => !qq || c.name.toLowerCase().includes(qq) || c.desc.toLowerCase().includes(qq));
+        const shown = shownNow();
+        drawBulk();
         grid.replaceChildren();
         if (!shown.length) { grid.append(h('div.rk-empty', all.length ? '没有符合条件的角色' : '还没有角色，点右上角"新建角色"或"导入"')); return; }
         let drawn = 0;
@@ -502,8 +540,10 @@ function renderHome() {
     home.replaceChildren(h('div.rk-wrap',
         h('div.rk-tools', search, h('select.rk-input.rk-sort', { title: '排序', onchange: e => { S.sort = e.target.value; if (S.sort === 'random') randKeys = new Map(); save(); renderHome(); } },
             SORTS.map(([v, t]) => h('option', { value: v, selected: (SORTS.some(x => x[0] === S.sort) ? S.sort : 'recent') === v }, t))),
-            colSel, h('div.rk-seg', viewBtn('card', 'fa-table-cells-large', '卡片视图'), viewBtn('list', 'fa-list', '列表视图'))),
+            h('div.rk-seg', viewBtn('card', 'fa-table-cells-large', '卡片视图'), viewBtn('list', 'fa-list', '列表视图')),
+            h('button', { type: 'button', title: '多选（批量删除）', class: `rk-ib rk-bulk-btn${bulk ? ' on' : ''}`, onclick: () => { bulk = bulk ? null : new Set(); renderHome(); } }, icon('fa-list-check'))),
         h('div.rk-chips', chip('全部', null), chip('★ 收藏', '★'), tags.map(t => chip(t, t))),
+        bulk ? bulkBar : null,
         grid));
     home.scrollTop = 0;
     renderGrid();
@@ -517,7 +557,7 @@ function loadTavernMods() {
         const base = new URL('../../../../../', import.meta.url);
         tavernMods = Promise.all([import(new URL('script.js', base).href), import(new URL('scripts/group-chats.js', base).href)]).then(([a, b]) => {
             if (typeof a.renameGroupOrCharacterChat !== 'function' || typeof a.deleteCharacterChatByName !== 'function') throw new Error('这个版本的酒馆没有提供改名/删除聊天的函数');
-            return { rename: a.renameGroupOrCharacterChat, deleteChar: a.deleteCharacterChatByName, deleteGroup: b.deleteGroupChatByName, setCharChat: a.updateRemoteChatName };
+            return { rename: a.renameGroupOrCharacterChat, deleteChar: a.deleteCharacterChatByName, deleteGroup: b.deleteGroupChatByName, setCharChat: a.updateRemoteChatName, deleteChars: a.deleteCharacter };
         });
         tavernMods.catch(() => { tavernMods = null; });
     }
@@ -1098,6 +1138,7 @@ function go(p) {
     page = p;
     document.documentElement.classList.remove('rk-head-away');
     if (p !== 'chat') root.classList.remove('rk-char-open');
+    if (p !== 'home') bulk = null;
     root.classList.remove('rk-side-open');
     render();
     if (changed) enter();
