@@ -712,11 +712,11 @@ function watchChatList() {
 // 排查用：把一页的结构（标签、id、类名、是否隐藏、尺寸）复制出来。不含任何文字、输入内容和属性值，所以不会带出聊天、角色卡或密钥。
 // 我本地的预览没法装你的扩展和主题，真实页面长什么样只能靠这个。
 function outline(node, title) {
-    const lines = [`酒馆新界面 · ${title} · ${innerWidth}x${innerHeight} · ${ctx().mainApi || ''}`];
+    const lines = [`酒馆新界面 ${VERSION}（样式 ${cssVersion() || '?'}）· ${title} · ${innerWidth}x${innerHeight} · ${ctx().mainApi || ''}`];
     const desc = n => n.tagName.toLowerCase() + (/^[\w-]{1,50}$/.test(n.id) ? '#' + n.id : '') + [...n.classList].filter(c => /^[\w-]{1,40}$/.test(c)).slice(0, 7).map(c => '.' + c).join('')
         + (n.style.display ? ` [inline display:${n.style.display}]` : '') + (n.hidden ? ' [hidden]' : '') + (n.dataset.rkSec ? ` {${n.dataset.rkSec}}` : '') + ('rkWrap' in n.dataset ? ' {wrap}' : '');
     const walk = (n, depth) => {
-        if (depth > 10 || lines.length > 1200) return;
+        if (depth > 14 || lines.length > 1200) return;
         let prev = '', same = 0;
         for (const c of n.children) {
             if (/^(OPTION|SCRIPT|STYLE|BR|svg|path)$/i.test(c.tagName)) continue;
@@ -729,6 +729,19 @@ function outline(node, title) {
     };
     walk(node, 0);
     return lines.join('\n');
+}
+
+// 版本：脚本的版本来自 manifest.json，样式的版本写在 style.css 里（--rk-cssv）。两个对不上，说明浏览器还拿着旧的样式文件——
+// 那样会出现"明明更新了，页面还是老样子"。设置页最下面会显示，复制页面结构时也带上。
+let VERSION = '?';
+const cssVersion = () => getComputedStyle(document.documentElement).getPropertyValue('--rk-cssv').trim().replace(/["']/g, '');
+const staleCss = () => VERSION !== '?' && cssVersion() !== VERSION;
+function loadVersion() {
+    fetch(new URL('../manifest.json', import.meta.url), { cache: 'no-cache' }).then(r => r.json()).then(m => {
+        VERSION = String(m.version || '?');
+        if (root && staleCss()) toast('warning', `酒馆新界面已是 ${VERSION}，但样式文件还是旧的（${cssVersion() || '更早的版本'}）。请强制刷新页面（电脑按 Ctrl+F5），或重启酒馆。`);
+        if (root && page === 'settings') render();
+    }).catch(() => {});
 }
 
 function diagButton(getNode, title) {
@@ -991,7 +1004,8 @@ function lookPane(kind) {
             row('角色页排序', null, h('select.rk-input', { onchange: e => { S.sort = e.target.value; save(); rerender(); } }, SORTS.map(([v, t]) => h('option', { value: v, selected: S.sort === v }, t))))),
         box('其他',
             row('恢复全部默认设置', '外观、布局、聊天显示、启动都恢复；"常用"里自己选的选项不受影响', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); const keep = { pins: S.pins, allOpen: S.allOpen, enabled: true }; S = { ...structuredClone(DEFAULTS), ...keep }; save(); rerender(); } }, '恢复默认')),
-            row('切回原版界面', '随时可以再切回来', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); setEnabled(false); } }, '切回原版'))));
+            row('切回原版界面', '随时可以再切回来', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); setEnabled(false); } }, '切回原版')),
+            row('版本', staleCss() ? `样式文件还是旧的（${cssVersion() || '更早的版本'}），页面可能和说明对不上。请强制刷新（电脑按 Ctrl+F5），或重启酒馆。` : null, h('span.rk-ver', { class: `rk-ver${staleCss() ? ' warn' : ''}` }, VERSION))));
 }
 
 const panes = {};
@@ -1248,5 +1262,6 @@ export function start() {
     if (from < 3) S.cardClick = 'profile';   // 0.2.0 短暂把默认值设成了"只进聊天"
     if (from < 3) { S.v = 3; ctx().extensionSettings[KEY] = S; ctx().saveSettingsDebounced(); }
     if (S.enabled) mount(); else showEnableButton();
+    loadVersion();
     globalThis.tavernRedo = { go, setEnabled, get settings() { return S; }, set(k, v) { S[k] = v; save(); applyLook(); if (root) render(); }, tab(group, id) { tab[group] = id; go(group); } };
 }

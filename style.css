@@ -49,6 +49,7 @@ html.rk[data-rk-theme="graphite"] {
    （内容区、侧栏、聊天区）高度全是 0，页面一片空白；靠 bottom 定位的（退出"只看正文"的按钮）跑到屏幕外面。
    TauriTavern 自己已经把这条规则删了。新界面开着时把它关掉，让 fixed 重新以屏幕为准。 */
 html.rk { -webkit-transform: none; transform: none; -webkit-perspective: none; perspective: none; }
+html.rk { --rk-cssv: "0.10.9"; }   /* 和 manifest.json 的版本一起改：脚本靠它发现浏览器还在用旧的样式文件 */
 html.rk {
     --rk-sw: var(--rk-sw-on, 272px); --rk-hh: 52px; --rk-g: 8px; --rk-font: var(--rk-font-d, 14.5px); --rk-col: 820px; --rk-zoom: var(--rk-zoom-d, 1); --rk-r: 12px; --rk-work: 860px; --rk-lh: 1.8; --rk-avs: 36px;
     /* 内容"纸面"四边的位置。侧栏收起或放右边时只改这两个值 */
@@ -287,6 +288,8 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-home .rk-bulkbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; margin: 0 -8px 10px; padding: 7px 8px; border-radius: 11px; background: var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-line2), 0 6px 18px rgba(var(--rk-shadow), .1); font-size: 12.5px; }
 #rk-home .rk-bulkbar b { font-weight: 600; padding-left: 4px; white-space: nowrap; }
 #rk-shell .rk-btn.danger { color: #d1495b; }
+#rk-work .rk-ver { font-variant-numeric: tabular-nums; color: var(--rk-mut); font-size: 12.5px; }
+#rk-work .rk-ver.warn { color: #d1495b; font-weight: 600; }
 #rk-shell .rk-btn.danger:hover { box-shadow: 0 0 0 1px #d1495b; color: #d1495b; }
 #rk-home .rk-card .rk-check { position: absolute; left: 8px; top: 8px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--rk-bg); box-shadow: 0 0 0 1.5px var(--rk-line2); color: transparent; }
 #rk-home .rk-card .rk-check svg { width: 12px; height: 12px; stroke-width: 3; }
@@ -840,12 +843,12 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a:last-child::after { content: '新建'; }
 #rk-work #completion_prompt_manager .completion_prompt_manager_footer a.caution { color: var(--rk-mut); }
 #rk-work #completion_prompt_manager #completion_prompt_manager_list { background: transparent !important; border: 0 !important; padding: 0; margin: 0; min-height: 0; }
-#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { margin: 0 0 2px; width: 100%; box-sizing: border-box; grid-template-columns: auto minmax(0, 1fr) auto 56px; column-gap: 0; align-items: center; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { margin: 0 0 2px; width: 100%; box-sizing: border-box; grid-template-columns: auto minmax(0, 1fr) auto 56px !important; column-gap: 0; align-items: center; }
 /* 每一格都钉在自己那一列上。拖动把手在电脑上是隐藏的；有的酒馆版本自己会把名字钉到第 2 列，有的不会——不会的那些，名字就顺位掉进把手那一列（宽度 0），整列名字看不见 */
-#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .drag-handle { grid-column: 1; width: 22px; margin-right: 4px; justify-content: center; }
-#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .completion_prompt_manager_prompt_name { grid-column: 2; }
-#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > span:has(> .prompt_manager_prompt_controls) { grid-column: 3; margin: 0 6px; }
-#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .prompt_manager_prompt_tokens { grid-column: 4; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .drag-handle { grid-column: 1 !important; width: 22px; margin-right: 4px; justify-content: center; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .completion_prompt_manager_prompt_name { grid-column: 2 !important; min-width: 0; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > span:has(> .prompt_manager_prompt_controls) { grid-column: 3 !important; margin: 0 6px; }
+#rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .prompt_manager_prompt_tokens { grid-column: 4 !important; }
 #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { margin: 0; padding: 0 10px 6px; font-size: 11px; color: var(--rk-faint); grid-template-columns: minmax(0, 1fr) auto 56px; column-gap: 6px; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_list_separator { display: none; }
 #rk-work #completion_prompt_manager_list li.completion_prompt_manager_prompt { height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--rk-bg); font-size: 13px; }
@@ -868,7 +871,7 @@ html.rk input.rk-switch:checked::before { left: 16px !important; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block:not([style*="display: none"]) { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.range-block-range-and-counter, .wide100p) { grid-area: auto; }
     #rk-work .rk-pane[data-pane="left-nav-panel"] :is(#range_block_openai, .rk-fav) > .range-block > :is(.toggle-description, .range-input-description) { grid-area: auto; }
-    #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { grid-template-columns: auto minmax(0, 1fr) auto 44px; }
+    #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt { grid-template-columns: auto minmax(0, 1fr) auto 44px !important; }
     #rk-work #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { grid-template-columns: minmax(0, 1fr) auto 44px; }
 }
 
