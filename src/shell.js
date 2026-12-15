@@ -225,13 +225,43 @@ function characters() {
         kind: 'char', id: i, name: ch.name, avatar: c.getThumbnailUrl('avatar', ch.avatar),
         desc: ch.data?.creator_notes || ch.creatorcomment || ch.description || '',
         last: Number(ch.date_last_chat) || 0, fav: ch.fav === true || ch.fav === 'true',
+        size: Number(ch.chat_size) || 0, data: Number(ch.data_size) || 0, made: ch.create_date, added: Number(ch.date_added) || 0,
         tags: ((c.tagMap || {})[ch.avatar] || []).map(id => tagName[id]).filter(Boolean),
     }));
     for (const g of c.groups || []) {
-        list.push({ kind: 'group', id: g.id, name: g.name, avatar: null, desc: `群聊 · ${g.members?.length || 0} 人`, last: Number(g.date_last_chat) || 0, fav: !!g.fav, tags: [] });
+        list.push({ kind: 'group', id: g.id, name: g.name, avatar: null, desc: `群聊 · ${g.members?.length || 0} 人`, last: Number(g.date_last_chat) || 0, fav: !!g.fav, tags: [],
+            size: Number(g.chat_size) || 0, data: 0, made: g.create_date, added: Number(g.date_added) || 0 });
     }
     return list;
 }
+// 角色页的排序，和原版酒馆角色列表的那一组对应。
+// "聊天最多/最少"按的是酒馆给每个角色算好的聊天记录总大小（原版的 Most chats 也是按它排的），不是聊天文件的个数——个数要逐个角色去问，几千个角色时太慢。
+const SORTS = [['recent', '最近聊天'], ['chats', '聊天最多'], ['chatsAsc', '聊天最少'], ['new', '最新添加'], ['old', '最早添加'],
+    ['name', '名称 A→Z'], ['nameDesc', '名称 Z→A'], ['data', '设定最长'], ['dataAsc', '设定最短'], ['random', '随机']];
+const madeCache = new Map();
+// 添加时间：酒馆里有的是毫秒数，有的是它自己那种带 @ 的日期字符串
+function madeAt(c) {
+    const v = c.made;
+    if (typeof v === 'number') return v;
+    if (!v) return c.added;
+    if (!madeCache.has(v)) {
+        const m = ctx().timestampToMoment?.(v)?.valueOf?.();
+        const p = String(v).match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m\s*(\d{1,2})s/);
+        madeCache.set(v, Number.isFinite(m) && m > 0 ? m : p ? new Date(+p[1], p[2] - 1, +p[3], +p[4], +p[5], +p[6]).getTime() : (Date.parse(v) || 0));
+    }
+    return madeCache.get(v) || c.added;
+}
+let randKeys = new Map();   // "随机"的顺序在重新选它之前保持不变，不然每搜一个字都会重洗一遍
+function sorter(mode) {
+    const byName = (a, b) => a.name.localeCompare(b.name, 'zh');
+    const num = (get, dir) => (a, b) => dir * (get(a) - get(b)) || byName(a, b);
+    const rand = c => { const k = `${c.kind}:${c.id}`; if (!randKeys.has(k)) randKeys.set(k, Math.random()); return randKeys.get(k); };
+    return ({
+        chats: num(c => c.size, -1), chatsAsc: num(c => c.size, 1), new: num(madeAt, -1), old: num(madeAt, 1),
+        name: byName, nameDesc: (a, b) => byName(b, a), data: num(c => c.data, -1), dataAsc: num(c => c.data, 1), random: (a, b) => rand(a) - rand(b),
+    })[mode] || ((a, b) => (b.fav - a.fav) || (b.last - a.last));
+}
+const fmtSize = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : n ? `${n} B` : '没有聊天');
 let recentTimer;
 const loadRecentsSoon = () => { clearTimeout(recentTimer); recentTimer = setTimeout(loadRecents, 1500); };
 // 最近的聊天记录：和酒馆欢迎页用的是同一个接口，每条是"某个角色的某一次聊天"
@@ -422,7 +452,9 @@ function renderHome() {
     const tags = [...new Set(all.flatMap(c => c.tags))].slice(0, 24);
     const q = filter.q.trim().toLowerCase();
     let list = all.filter(c => (!q || c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q)) && (!filter.tag || (filter.tag === '★' ? c.fav : c.tags.includes(filter.tag))));
-    list.sort(S.sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'zh') : (a, b) => (b.fav - a.fav) || (b.last - a.last));
+    list.sort(sorter(S.sort));
+    // 卡片右下角平时写"多久前聊过"；按聊天多少或添加时间排的时候，改成写排序依据的那个数，不然看不出为什么是这个顺序
+    const footNote = c => (/^chats/.test(S.sort) ? fmtSize(c.size) : S.sort === 'new' || S.sort === 'old' ? (madeAt(c) ? new Date(madeAt(c)).toLocaleDateString('zh-CN') : '') : ago(c.last));
     const chip = (label, value) => h('button', { class: filter.tag === value ? 'on' : '', onclick: () => { filter.tag = value; renderHome(); } }, label);
     let timer;
     const search = h('input.rk-input', { type: 'search', placeholder: `搜索 ${all.length} 个角色`, value: filter.q, oninput: e => { filter.q = e.target.value; clearTimeout(timer); timer = setTimeout(renderGrid, 120); } });
@@ -446,7 +478,7 @@ function renderHome() {
     const cardOf = c => h('div.rk-card', { role: 'button', tabIndex: 0, onclick: () => pick(c), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) pick(c); } },
         S.cardClick === 'chat' ? h('button.rk-ib.rk-card-edit', { type: 'button', title: '查看资料', onclick: e => { e.stopPropagation(); editChar(c); } }, icon('fa-pen')) : null,
         avatarEl(c, 'rk-cover'), h('div.rk-card-body', h('b', c.fav ? h('i.fa-solid.fa-star.rk-star') : null, c.name), h('p', c.desc || '还没有简介'),
-            h('div.rk-card-foot', c.tags.slice(0, 3).map(t => h('span.rk-tag', t)), h('span.rk-grow'), h('small', ago(c.last)))));
+            h('div.rk-card-foot', c.tags.slice(0, 3).map(t => h('span.rk-tag', t)), h('span.rk-grow'), h('small', footNote(c)))));
     // 角色可能有几千个：一次只画一批，滚到底部的"哨兵"进入视野时再画下一批
     let watcher;
     const renderGrid = () => {
@@ -468,8 +500,8 @@ function renderHome() {
         watcher.observe(sentinel);
     };
     home.replaceChildren(h('div.rk-wrap',
-        h('div.rk-tools', search, h('select.rk-input', { onchange: e => { S.sort = e.target.value; save(); renderHome(); } },
-            h('option', { value: 'recent', selected: S.sort === 'recent' }, '最近聊天'), h('option', { value: 'name', selected: S.sort === 'name' }, '按名称')),
+        h('div.rk-tools', search, h('select.rk-input.rk-sort', { title: '排序', onchange: e => { S.sort = e.target.value; if (S.sort === 'random') randKeys = new Map(); save(); renderHome(); } },
+            SORTS.map(([v, t]) => h('option', { value: v, selected: (SORTS.some(x => x[0] === S.sort) ? S.sort : 'recent') === v }, t))),
             colSel, h('div.rk-seg', viewBtn('card', 'fa-table-cells-large', '卡片视图'), viewBtn('list', 'fa-list', '列表视图'))),
         h('div.rk-chips', chip('全部', null), chip('★ 收藏', '★'), tags.map(t => chip(t, t))),
         grid));
@@ -916,7 +948,7 @@ function lookPane(kind) {
             row('卡片每行几个（电脑）', '自动：按宽度能放几个放几个', seg('cols', [[0, '自动'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']])),
             row('卡片每行几个（手机）', '3 个以上时卡片只显示图和名字', seg('colsM', [[1, '1'], [2, '2'], [3, '3'], [4, '4']])),
             row('点角色时', '都会进这个角色最近的聊天。"连资料一起"：同时在旁边打开资料页，右上角可以关；"只进聊天"：资料页从卡片上的铅笔或聊天页头进', seg('cardClick', [['profile', '连资料一起'], ['chat', '只进聊天']])),
-            row('角色页默认排序', null, seg('sort', [['recent', '最近聊天'], ['name', '按名称']]))),
+            row('角色页排序', null, h('select.rk-input', { onchange: e => { S.sort = e.target.value; save(); rerender(); } }, SORTS.map(([v, t]) => h('option', { value: v, selected: S.sort === v }, t))))),
         box('其他',
             row('恢复全部默认设置', '外观、布局、聊天显示、启动都恢复；"常用"里自己选的选项不受影响', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); const keep = { pins: S.pins, allOpen: S.allOpen, enabled: true }; S = { ...structuredClone(DEFAULTS), ...keep }; save(); rerender(); } }, '恢复默认')),
             row('切回原版界面', '随时可以再切回来', h('button.rk-btn', { type: 'button', onclick: e => { e.preventDefault(); setEnabled(false); } }, '切回原版'))));
