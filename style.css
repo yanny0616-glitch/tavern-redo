@@ -44,6 +44,11 @@ html.rk[data-rk-theme="graphite"] {
     --rk-fg: #e4e6eb; --rk-mut: #8d929d; --rk-faint: #5b606a; --rk-acc: #e2946a; --rk-acc-fg: #1b1208; --rk-soft: #2e2520;
     --rk-hover: #212328; --rk-user: #1d1f23; --rk-quote: #edb08d; --rk-em: #8f95a1; --rk-shadow: 0, 0, 0;
 }
+/* 原版 SillyTavern 给 <html> 加了 translateZ(0) 和 perspective（很早以前用来治 Chrome 毛玻璃闪烁的）。带 transform 的元素会变成里面所有
+   position: fixed 元素的"参照框"，而手机上 body 本身是 fixed 的，<html> 高度是 0——于是新界面里所有靠 top + bottom 撑高的区域
+   （内容区、侧栏、聊天区）高度全是 0，页面一片空白；靠 bottom 定位的（退出"只看正文"的按钮）跑到屏幕外面。
+   TauriTavern 自己已经把这条规则删了。新界面开着时把它关掉，让 fixed 重新以屏幕为准。 */
+html.rk { -webkit-transform: none; transform: none; -webkit-perspective: none; perspective: none; }
 html.rk {
     --rk-sw: var(--rk-sw-on, 272px); --rk-hh: 52px; --rk-g: 8px; --rk-font: var(--rk-font-d, 14.5px); --rk-col: 820px; --rk-zoom: var(--rk-zoom-d, 1); --rk-r: 12px; --rk-work: 860px; --rk-lh: 1.8; --rk-avs: 36px;
     /* 内容"纸面"四边的位置。侧栏收起或放右边时只改这两个值 */
@@ -272,7 +277,8 @@ html.rk:not(.rk-side-off) #rk-shell .rk-menu { display: none; }
 #rk-shell .rk-card-body b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #rk-shell .rk-card-body p { margin: 4px 0 6px; font-size: 12px; line-height: 1.6; color: var(--rk-mut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
 #rk-shell .rk-card-foot { display: flex; align-items: center; gap: 4px; overflow: hidden; }
-#rk-shell .rk-card-foot small { color: var(--rk-faint); }
+#rk-shell .rk-card-foot small { color: var(--rk-faint); flex: none; white-space: nowrap; }
+#rk-shell .rk-card-foot .rk-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 卡片窄时让标签缩，别把右边的时间挤成竖排 */
 #rk-shell .rk-card .rk-tag { background: var(--rk-bg); color: var(--rk-mut); }
 /* 一格太窄时：上图下字 */
 /* 多选 / 批量删除 */
